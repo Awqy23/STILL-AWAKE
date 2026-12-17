@@ -1,5 +1,5 @@
 "use strict";
-const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+const mobile=matchMedia('(pointer:coarse)').matches||(!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0);
 const cv=$('scene'),keys={},look=new T.Vector3(),v=new T.Vector3();
 const grain=$('grain').getContext('2d'),noise=grain.createImageData(300,180);
 function logo(){
@@ -15,7 +15,7 @@ function logo(){
 logo();
 let mode='menu',stage=0,elapsed=0,total=0,real=0,sel=0,items=[],subTime=0,flash=0,goal='',target=null,step=0,walking=0,shake=0;
 let gentle=false,sensitivity=1,bright=1,ending='',anim=0,tapeFound=false,lastStage=-1,holds=0,nextRing=0,nextNote=0,note=0,seen=0,muted=false;
-let phoneY=0,phoneSpeed=0,obstacle=146,points=0,blink=0,nextWhisper=0,turnDelay=0,doorHint='',lastLook=0;
+let phoneY=0,phoneSpeed=0,obstacle=146,points=0,blink=0,nextWhisper=0,turnDelay=0,doorHint='';
 let stickX=0,stickZ=0,drag=null,thumb=null,tracking=false;
 const player={x:0,z:0,yaw:0,pitch:0},enemy={x:0,z:0};
 function setView(x,z,yaw,pitch=0){Object.assign(player,{x,z,yaw,pitch})}
@@ -52,8 +52,8 @@ function help(paused){
  showMenu('Steuerung',mobile?'Links laufen, rechts wischen zum Umsehen.\nE zum Benutzen und Springen im Handyspiel.\nHalte den Stick am Rand, um zu rennen.\nFür mehr Übersicht das Handy quer halten.':'WASD   Gehen      Shift   Rennen\nMaus   Umsehen    F   Taschenlampe\nE   Benutzen      Esc / P   Pause\nLeertaste   Im Handyspiel springen\n\nV   Vollbild wechseln     M   Maus binden',[['Zurück',paused?pause:main]])
 }
 function pause(){
- const wasFree=steer;
- mode='pause';if(ac)ac.suspend();showMenu('Pause',wasFree?'Drehung mit der Maus aktiv. Für feste Mausbindung im eigenen Browser-Tab spielen.':'',[['Fortsetzen',resume],
+ const wasFree=unlocked;
+ mode='pause';if(ac)ac.suspend();showMenu('Pause',wasFree?'Mausbindung blockiert. Im eigenen Browser-Tab kann die Maus im Spiel bleiben.':'',[['Fortsetzen',resume],
  ...(wasFree&&window.self!==window.top?[['Im Browser öffnen',()=>window.open(location.href,'_blank','noopener')]]:[]),['Vollbild wechseln',full],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
 }
 function resetHouse(){
@@ -159,7 +159,7 @@ function interact(){
  let obj=nearby();if(obj){obj.act();tone('noise',780,161,.113,.09)}
 }
 function changeTorch(){if(mode==='play'&&stage!==5&&stage!==6){torch.intensity=torch.intensity?0:5.7;tone('noise',2346,441,.082,.08)}}
-function aim(dx,dy){if(mode!=='play')return;let m=sensitivity*(mobile?.0052:.0025);player.yaw+=dx*m;player.pitch=clamp(player.pitch-dy*m,-1.23,1.17)}
+function aim(dx,dy,touch=false){if(mode!=='play')return;let m=sensitivity*(touch?.0052:.0025);player.yaw+=dx*m;player.pitch=clamp(player.pitch-dy*m,-1.23,1.17)}
 addEventListener('keydown',e=>{
  if(e.repeat)return;let k=e.code;if(k==='KeyV'){full();return}
  if(mode!=='play'){
@@ -178,8 +178,8 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{clearInput();if(mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
-cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!steer&&document.pointerLockElement!==cv){capture();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(drag&&drag.id===e.pointerId){aim(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}};
+cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!unlocked&&document.pointerLockElement!==cv){capture();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag&&drag.id===e.pointerId){aim(e.clientX-drag.x,e.clientY-drag.y,true);drag.x=e.clientX;drag.y=e.clientY}};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 $('action').onpointerdown=interact;$('torch').onclick=changeTorch;$('pause').onclick=pause;
 function joystick(e){
@@ -189,7 +189,7 @@ $('stick').onpointerdown=e=>{thumb=e.pointerId;$('stick').setPointerCapture(thum
 $('stick').onpointermove=joystick;
 $('stick').onpointerup=$('stick').onpointercancel=()=>{stickX=stickZ=0;thumb=null;$('nub').style.transform='none'};
 function walk(dt,canWalk){
- let k=a=>keys[a]?1:0;mouseTick(dt);
+ let k=a=>keys[a]?1:0;if(!$('mouseInfo').hidden&&performance.now()>noticeUntil)$('mouseInfo').hidden=true;
  let x=k('KeyD')-k('KeyA')+stickX,z=k('KeyW')-k('KeyS')-stickZ;
  let len=Math.hypot(x,z),speed=(keys.ShiftLeft||keys.ShiftRight||(mobile&&len>.85)?3.65:2.08)*dt/Math.max(1,len),a=player.yaw;
  if(!canWalk||len<.07){if(stage===6&&len>.1&&elapsed<3&&subTime<=0)say('Meine Beine …',1.5);return}
@@ -343,7 +343,7 @@ function update(dt){
  let mobileNow=![5,6,9,14].includes(stage);if(outside)driveFrame(dt);animateCast(total,dt);pictureTick(dt);
  walk(dt,mobileNow&&stage!==-9&&!hiddenSpot);
  camera.position.set(player.x,(hiddenSpot?.56:stage===-9?1.268:stage===5||stage===6?1.17:1.415)+sin(walking*3.83)*.019,player.z);
- camera.rotation.set(player.pitch+sin(total*1.6)*.002+shake*(Math.random()-.5)*.11,-player.yaw,shake*.074*sin(real*39),'YXZ');camera.getWorldDirection(look);
+ camera.rotation.set(player.pitch+shake*(Math.random()-.5)*.11,-player.yaw,shake*.074*sin(real*39),'YXZ');camera.getWorldDirection(look);
  story(dt);if(mode!=='play')return;
  $('phones').hidden=stage!==5&&stage!==6;
  if(!$('phones').hidden)$('phones').style.transform='translateY('+((stage===6?79:0)+clamp(Math.abs(player.yaw+.09)*25,0,39))+'%)';

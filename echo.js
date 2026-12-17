@@ -52,25 +52,16 @@ function skipTo(n){
  if(n===10)setView(-1.55,1.21,.85,-.14);
  go(n);flash=.52
 }
-let attempt=0,steer=false,preferSteer=false,noticeUntil=0;
-const offset={x:0,y:0};
-function resetSteering(){
- offset.x=offset.y=0;
- $('stickMouse').style.transform='none'
-}
+let attempt=0,unlocked=false,noticeUntil=0;
 function stopMouse(){
- ++attempt;clearTimeout(lockTimer);tracking=steer=false;resetSteering();
- $('guide').hidden=$('mouseInfo').hidden=true
-}
-function notice(message){
- $('mouseInfo').textContent=message;
- $('mouseInfo').hidden=false;noticeUntil=performance.now()+6200
+ ++attempt;clearTimeout(lockTimer);tracking=unlocked=false;
+ $('mouseInfo').hidden=true
 }
 function freeMouse(id){
- if(id!==attempt||mode!=='play'||document.pointerLockElement===cv||steer)return;
- clearTimeout(lockTimer);steer=preferSteer=true;tracking=false;
- resetSteering();$('guide').hidden=false;
- notice('Browser blockiert Mausbindung · Maus leicht aus der Mitte bewegen zum Drehen · Mitte stoppt · M erneut binden')
+ if(id!==attempt||mode!=='play'||document.pointerLockElement===cv||unlocked)return;
+ clearTimeout(lockTimer);unlocked=true;tracking=false;
+ $('mouseInfo').textContent='Mausbindung blockiert · Für freie 360°-Drehung im eigenen Browser-Tab öffnen · M erneut versuchen';
+ $('mouseInfo').hidden=false;noticeUntil=performance.now()+4800
 }
 function capture(){
  if(mode!=='play'||document.pointerLockElement===cv)return;
@@ -81,40 +72,24 @@ function capture(){
 }
 function resume(){
  mode='play';$('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!mobile;
- cv.focus({preventScroll:true});lastLook=performance.now();
- if(!mobile||matchMedia('(pointer:fine)').matches){
-  if(preferSteer)freeMouse(attempt);else capture()
- }
+ cv.focus({preventScroll:true});
+ if(!mobile||matchMedia('(any-pointer:fine)').matches)capture();
  audioStart()
 }
 document.addEventListener('pointerlockerror',()=>freeMouse(attempt));
 document.addEventListener('pointerlockchange',()=>{
  if(document.pointerLockElement===cv){
   if(mode!=='play'){document.exitPointerLock();return}
-  stopMouse();preferSteer=false;tracking=true;lastLook=performance.now()
+  stopMouse();tracking=true
  }else if(tracking&&mode==='play'){tracking=false;pause()}
 });
+// Mouse displacement changes the view exactly once. No frame-based rotation.
 addEventListener('mousemove',e=>{
- if(mode!=='play'||drag||performance.now()-lastLook<80||e.sourceCapabilities?.firesTouchEvents)return;
- if(document.pointerLockElement===cv){
-  aim(clamp(e.movementX,-250,250),clamp(e.movementY,-250,250));return
- }
- if(!steer)return;
- const x=e.clientX-innerWidth*.5,y=e.clientY-innerHeight*.5;
- const radius=Math.min(105,innerHeight*.19,innerWidth*.19),r=Math.hypot(x,y);
- const scale=clamp((r-16)/Math.max(1,radius-16),0,1)/Math.max(1,r);
- offset.x=x*scale;offset.y=y*scale;
- const k=Math.min(1,42/Math.max(1,r));
- $('stickMouse').style.transform='translate('+x*k+'px,'+y*k+'px)'
+ if(mode!=='play'||drag||e.sourceCapabilities?.firesTouchEvents)return;
+ if(document.pointerLockElement!==cv&&!unlocked)return;
+ if(!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
+ aim(e.movementX,e.movementY)
 });
-document.addEventListener('mouseleave',resetSteering);
-function mouseTick(dt){
- if(!$('mouseInfo').hidden&&performance.now()>noticeUntil)$('mouseInfo').hidden=true;
- if(!steer||drag)return;
- const gain=dt*sensitivity*(.55+2.35*Math.hypot(offset.x,offset.y));
- player.yaw+=offset.x*gain;
- player.pitch=clamp(player.pitch-offset.y*gain*.73,-1.23,1.17)
-}
 function reelTick(dt){
  if(stage!==-11)return;
  reel=(reel+dt)%10;

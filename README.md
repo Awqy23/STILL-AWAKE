@@ -19,9 +19,9 @@ Die Geschichte enthält Schreckmomente und kurz flackerndes Licht. Das Flackern 
 | Pause | Esc oder P | Ⅱ |
 | Vollbild | V oder Menü | Menü, sofern unterstützt |
 
-Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Nach erfolgreicher Bindung bleibt die Maus im Spiel. Esc gibt sie wieder frei. Blockiert die Vorschau die Bindung, dreht sich der Blick automatisch, sobald die Maus den kleinen Kreis in der Mitte verlässt. In der Mitte stoppt die Drehung. M versucht die feste Bindung erneut. Nur bei aktiver Bindung kann der Browser die Maus im Fenster halten. Für Vollbild die Datei direkt im Browser öffnen.
+Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Nach erfolgreicher Bindung bleibt die Maus im Spiel. Esc gibt sie wieder frei. Die Kamera folgt direkt der Mausbewegung. Die Position auf dem Bildschirm hat keinen Einfluss auf das Drehtempo. Blockiert die Vorschau die Bindung, reicht die Bewegung bis zum Fensterrand. Für endlose Drehungen die Datei direkt in Chrome oder Edge öffnen und „Spiel starten“ wählen. M versucht die feste Bindung erneut. Nur bei aktiver Bindung kann der Browser die Maus im Fenster halten. Für Vollbild die Datei direkt im Browser öffnen.
 
-## Stand 0.3.1
+## Stand 0.3.2
 
 Über **Kapitel testen** kannst du direkt einsteigen. Auf dem Band ist kurz eine zweite Stimme zu hören. Drück E, während sie spricht. Was du Oma anschließend erzählst, ändert das Telefonat. Unter Einstellungen kannst du den Dialogton abschalten. Geräte ohne WebGL verwenden eine vereinfachte 3D-Darstellung.
 
