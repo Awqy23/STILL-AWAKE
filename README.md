@@ -12,16 +12,16 @@ Die Geschichte enthält Schreckmomente und kurz flackerndes Licht. Das Flackern 
 | --- | --- | --- |
 | Gehen | WASD | Linker Stick |
 | Rennen | Umschalt halten | Stick bis zum Rand ziehen |
-| Blick | Maus frei bewegen oder Pfeiltasten | Rechts wischen |
+| Blick | Maus frei bewegen | Rechts wischen |
 | Benutzen | E | E |
 | Springen im Handyspiel | Leertaste oder E | E |
 | Taschenlampe | F | Licht |
 | Pause | Esc oder P | Ⅱ |
 | Vollbild | V oder Menü | Menü, sofern unterstützt |
 
-Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Nach erfolgreicher Bindung bleibt die Maus im Spiel. Esc gibt sie wieder frei. Blockiert die Vorschau die Bindung, öffne das Spiel im eigenen Tab oder wähle die Pfeiltasten. Für Vollbild die Datei direkt im Browser öffnen.
+Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Nach erfolgreicher Bindung bleibt die Maus im Spiel. Esc gibt sie wieder frei. Blockiert die Vorschau die Bindung, dreht sich der Blick automatisch, sobald die Maus den kleinen Kreis in der Mitte verlässt. In der Mitte stoppt die Drehung. M versucht die feste Bindung erneut. Nur bei aktiver Bindung kann der Browser die Maus im Fenster halten. Für Vollbild die Datei direkt im Browser öffnen.
 
-## Stand 0.3
+## Stand 0.3.1
 
 Über **Kapitel testen** kannst du direkt einsteigen. Auf dem Band ist kurz eine zweite Stimme zu hören. Drück E, während sie spricht. Was du Oma anschließend erzählst, ändert das Telefonat. Unter Einstellungen kannst du den Dialogton abschalten. Geräte ohne WebGL verwenden eine vereinfachte 3D-Darstellung.
 

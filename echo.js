@@ -1,5 +1,5 @@
 "use strict";
-let speech=null,voiceOn=true,confided=false,reel=0,lockTimer=0,keyboardOnly=false;
+let speech=null,voiceOn=true,confided=false,reel=0,lockTimer=0;
 const voices={Oma:178,Opa:94,Mama:216,Elias:256,Band:129,Telefon:159,Sofa:152};
 function say(line,seconds=4){
  const who=line.match(/^([^ ]+) »/);
@@ -52,40 +52,69 @@ function skipTo(n){
  if(n===10)setView(-1.55,1.21,.85,-.14);
  go(n);flash=.52
 }
-function lockFailure(){
- if(mode!=='play'||document.pointerLockElement===cv||keyboardOnly)return;
- pause();
- showMenu('Maus frei','Der Browser hat die Maus nicht eingefangen. Öffne das Spiel bei Bedarf in einem eigenen Tab.',[
- ['Maus einfangen',resume],['Mit Pfeiltasten spielen',()=>resume(true)],['Zum Titel',main]])
+let attempt=0,steer=false,preferSteer=false,noticeUntil=0;
+const offset={x:0,y:0};
+function resetSteering(){
+ offset.x=offset.y=0;
+ $('stickMouse').style.transform='none'
+}
+function stopMouse(){
+ ++attempt;clearTimeout(lockTimer);tracking=steer=false;resetSteering();
+ $('guide').hidden=$('mouseInfo').hidden=true
+}
+function notice(message){
+ $('mouseInfo').textContent=message;
+ $('mouseInfo').hidden=false;noticeUntil=performance.now()+6200
+}
+function freeMouse(id){
+ if(id!==attempt||mode!=='play'||document.pointerLockElement===cv||steer)return;
+ clearTimeout(lockTimer);steer=preferSteer=true;tracking=false;
+ resetSteering();$('guide').hidden=false;
+ notice('Browser blockiert Mausbindung · Maus leicht aus der Mitte bewegen zum Drehen · Mitte stoppt · M erneut binden')
 }
 function capture(){
- clearTimeout(lockTimer);
- if(!cv.requestPointerLock){lockFailure();return}
- lockTimer=setTimeout(lockFailure,2100);
- try{cv.requestPointerLock()?.catch(lockFailure)}catch{lockFailure()}
+ if(mode!=='play'||document.pointerLockElement===cv)return;
+ stopMouse();const id=attempt;
+ if(!cv.requestPointerLock){freeMouse(id);return}
+ lockTimer=setTimeout(()=>freeMouse(id),1500);
+ try{cv.requestPointerLock()?.catch(()=>freeMouse(id))}catch{freeMouse(id)}
 }
-function resume(arrows=false){
- keyboardOnly=arrows===true;
+function resume(){
  mode='play';$('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!mobile;
  cv.focus({preventScroll:true});lastLook=performance.now();
- if(!keyboardOnly&&(!mobile||matchMedia('(pointer:fine)').matches))capture();
+ if(!mobile||matchMedia('(pointer:fine)').matches){
+  if(preferSteer)freeMouse(attempt);else capture()
+ }
  audioStart()
 }
-document.addEventListener('pointerlockerror',lockFailure);
+document.addEventListener('pointerlockerror',()=>freeMouse(attempt));
 document.addEventListener('pointerlockchange',()=>{
- clearTimeout(lockTimer);
  if(document.pointerLockElement===cv){
   if(mode!=='play'){document.exitPointerLock();return}
-  tracking=true;lastLook=performance.now()
- }else{
-  if(tracking&&mode==='play')pause();
-  tracking=false
- }
+  stopMouse();preferSteer=false;tracking=true;lastLook=performance.now()
+ }else if(tracking&&mode==='play'){tracking=false;pause()}
 });
 addEventListener('mousemove',e=>{
- if(mode==='play'&&document.pointerLockElement===cv&&!drag&&performance.now()-lastLook>80)
-  aim(clamp(e.movementX,-250,250),clamp(e.movementY,-250,250))
+ if(mode!=='play'||drag||performance.now()-lastLook<80||e.sourceCapabilities?.firesTouchEvents)return;
+ if(document.pointerLockElement===cv){
+  aim(clamp(e.movementX,-250,250),clamp(e.movementY,-250,250));return
+ }
+ if(!steer)return;
+ const x=e.clientX-innerWidth*.5,y=e.clientY-innerHeight*.5;
+ const radius=Math.min(105,innerHeight*.19,innerWidth*.19),r=Math.hypot(x,y);
+ const scale=clamp((r-16)/Math.max(1,radius-16),0,1)/Math.max(1,r);
+ offset.x=x*scale;offset.y=y*scale;
+ const k=Math.min(1,42/Math.max(1,r));
+ $('stickMouse').style.transform='translate('+x*k+'px,'+y*k+'px)'
 });
+document.addEventListener('mouseleave',resetSteering);
+function mouseTick(dt){
+ if(!$('mouseInfo').hidden&&performance.now()>noticeUntil)$('mouseInfo').hidden=true;
+ if(!steer||drag)return;
+ const gain=dt*sensitivity*(.55+2.35*Math.hypot(offset.x,offset.y));
+ player.yaw+=offset.x*gain;
+ player.pitch=clamp(player.pitch-offset.y*gain*.73,-1.23,1.17)
+}
 function reelTick(dt){
  if(stage!==-11)return;
  reel=(reel+dt)%10;
@@ -95,7 +124,7 @@ function reelTick(dt){
  if(last&&reel-dt<6.3)whisper()
 }
 function answer(tell){
- confided=tell;resume(keyboardOnly);go(-14);
+ confided=tell;resume();go(-14);
  say(tell?'Oma »Ich hab sie auch gehört. Sie kann nur nachsprechen, was sie von uns hat. Frag sie nach unserem Geheimwort. Es heißt Amsel.«':'Elias »Nur das Geburtstagslied, Oma.«',8)
 }
 function choice(){

@@ -22,7 +22,7 @@ function setView(x,z,yaw,pitch=0){Object.assign(player,{x,z,yaw,pitch})}
 function clearInput(){for(const k in keys)keys[k]=false;stickX=stickZ=0;drag=thumb=null;$('nub').style.transform='none'}
 function optionFocus(i){sel=(i+items.length)%items.length;Array.from($('options').children).forEach((b,j)=>b.className=j===sel?'sel':'')}
 function showMenu(title,copy,choices,foot='',pos=0){
- clearTimeout(lockTimer);tracking=false;clearInput();if(document.pointerLockElement)document.exitPointerLock();
+ stopMouse();clearInput();if(document.pointerLockElement)document.exitPointerLock();
  $('hud').hidden=$('touch').hidden=$('phones').hidden=true;$('menu').hidden=false;
  $('header').textContent=title;$('header').hidden=!title;$('copy').textContent=copy;$('copy').hidden=!copy;
  $('logo').hidden=!!title;$('foot').textContent=foot;$('options').replaceChildren();items=choices;
@@ -49,10 +49,12 @@ function settings(paused,i=0){
  ['Zurück',paused?pause:main]])
 }
 function help(paused){
- showMenu('Steuerung',mobile?'Links laufen, rechts wischen zum Umsehen.\nE zum Benutzen und Springen im Handyspiel.\nHalte den Stick am Rand, um zu rennen.\nFür mehr Übersicht das Handy quer halten.':'WASD   Gehen      Shift   Rennen\nMaus   Umsehen    F   Taschenlampe\nE   Benutzen      Esc / P   Pause\nLeertaste   Im Handyspiel springen\n\nV   Vollbild wechseln     Pfeile   Umsehen',[['Zurück',paused?pause:main]])
+ showMenu('Steuerung',mobile?'Links laufen, rechts wischen zum Umsehen.\nE zum Benutzen und Springen im Handyspiel.\nHalte den Stick am Rand, um zu rennen.\nFür mehr Übersicht das Handy quer halten.':'WASD   Gehen      Shift   Rennen\nMaus   Umsehen    F   Taschenlampe\nE   Benutzen      Esc / P   Pause\nLeertaste   Im Handyspiel springen\n\nV   Vollbild wechseln     M   Maus binden',[['Zurück',paused?pause:main]])
 }
 function pause(){
- mode='pause';if(ac)ac.suspend();showMenu('Pause','',[['Fortsetzen',resume],['Vollbild wechseln',full],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
+ const wasFree=steer;
+ mode='pause';if(ac)ac.suspend();showMenu('Pause',wasFree?'Drehung mit der Maus aktiv. Für feste Mausbindung im eigenen Browser-Tab spielen.':'',[['Fortsetzen',resume],
+ ...(wasFree&&window.self!==window.top?[['Im Browser öffnen',()=>window.open(location.href,'_blank','noopener')]]:[]),['Vollbild wechseln',full],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
 }
 function resetHouse(){
  clearPictures();photo.visible=false;outside=false;hiddenSpot=null;usedCloset=false;diversion=0;groceries.visible=platter.visible=false;noiseMat.map=tvSnow;noiseMat.color.set(0xffffff);soundRoom();
@@ -167,6 +169,7 @@ addEventListener('keydown',e=>{
  if((k==='Escape'||k==='KeyP')&&mode==='pause')resume();
  return
  }
+ if(k==='KeyM'){capture();return}
  keys[k]=true;
  if(k==='KeyE'||k==='Space'){e.preventDefault();interact()}
  if(k==='KeyF')changeTorch();
@@ -175,7 +178,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{clearInput();if(mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
-cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!keyboardOnly&&document.pointerLockElement!==cv){capture();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!steer&&document.pointerLockElement!==cv){capture();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(drag&&drag.id===e.pointerId){aim(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 $('action').onpointerdown=interact;$('torch').onclick=changeTorch;$('pause').onclick=pause;
@@ -186,7 +189,7 @@ $('stick').onpointerdown=e=>{thumb=e.pointerId;$('stick').setPointerCapture(thum
 $('stick').onpointermove=joystick;
 $('stick').onpointerup=$('stick').onpointercancel=()=>{stickX=stickZ=0;thumb=null;$('nub').style.transform='none'};
 function walk(dt,canWalk){
- let k=a=>keys[a]?1:0;player.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.95*sensitivity;player.pitch=clamp(player.pitch+(k('ArrowUp')-k('ArrowDown'))*dt*1.51,-1.23,1.17);
+ let k=a=>keys[a]?1:0;mouseTick(dt);
  let x=k('KeyD')-k('KeyA')+stickX,z=k('KeyW')-k('KeyS')-stickZ;
  let len=Math.hypot(x,z),speed=(keys.ShiftLeft||keys.ShiftRight||(mobile&&len>.85)?3.65:2.08)*dt/Math.max(1,len),a=player.yaw;
  if(!canWalk||len<.07){if(stage===6&&len>.1&&elapsed<3&&subTime<=0)say('Meine Beine …',1.5);return}

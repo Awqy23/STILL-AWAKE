@@ -48,11 +48,14 @@ button{color:inherit;font:inherit;border:0;background:none;text-align:left;curso
 #dialog[data-voice=""]:before{display:none}
 #dialog{max-width:min(86%,850px);font-size:clamp(15px,2.7vh,24px)}
 @media(max-height:510px){#options button{padding:4px 0;font-size:12px}#logo{width:42vh}}
+#guide{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border:1px solid #fff3da66;border-radius:50%;pointer-events:none}
+#stickMouse{position:absolute;top:calc(50% - 3px);left:calc(50% - 3px);width:6px;height:6px;background:#ffe9b8;box-shadow:0 0 3px #000;border-radius:50%}
+#mouseInfo{position:absolute;top:14%;left:50%;transform:translateX(-50%);background:#100e0cd9;color:#ffeccf;padding:8px 14px;font:14px/1.35 monospace;text-align:center;width:max-content;max-width:84%}
 </style>
 <body>
 <canvas id="scene" tabindex="-1"></canvas><div id="phones" hidden><div id="case"><canvas id="screen" width="160" height="226"></canvas></div></div>
 <div id="film"></div><canvas id="grain" width="300" height="180"></canvas><div id="scare"></div><div id="dark"></div>
-<div id="hud" hidden><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div></div>
+<div id="hud" hidden><div id="guide" hidden><div id="stickMouse"></div></div><div id="mouseInfo" hidden></div><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div></div>
 <div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="action">E</button><button id="torch">Licht</button><button id="pause" aria-label="Pause">II</button></div>
 <div id="menu"><canvas id="logo" width="920" height="455" aria-label="Still Awake"></canvas><div id="header"></div><div id="copy"></div><div id="options"></div><div id="foot"></div></div>
 <div id="unsupported" hidden style="position:absolute;inset:0;z-index:10;background:#100f0d;padding:12%">Zum Spielen brauchst du WebGL. Öffne die Datei in Chrome, Edge oder Firefox mit aktiver Grafikbeschleunigung.</div>
