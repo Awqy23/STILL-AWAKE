@@ -140,9 +140,9 @@ function portrait(x,z,a,w=.7,y=1.76){
  const p=group(x,y,z,scene,a);box(0,0,0,w,.86,.06,darkWood,p);box(0,0,.028,w-.06,.8,.02,brass,p);
  const pic=paint(48,64,g=>{g.fillStyle='#847457';g.fillRect(0,0,48,64);
  for(let i=0;i<3;i++){let x=10+i*14,y=i==1?33:21;g.fillStyle='#261e17';g.beginPath();g.ellipse(x,y,7,10,0,0,7);g.ellipse(x,y+29,11,20,0,0,7);g.fill();g.fillStyle='#b49b77';g.fillRect(x-4,y-4,9,10);g.fillStyle='black';g.fillRect(x-3,y-1,2,2);g.fillRect(x+2,y,2,2)}},1,1,44);
- box(0,0,.054,w-.11,.756,.025,finish(pic),p)
+ box(0,0,.054,w-.11,.756,.025,finish(pic),p);return p
 }
-portrait(-2.87,.29,pi/2);portrait(-.57,2.12,0,.53);portrait(.37,2.12,0,.48);portrait(.87,6.65,-pi/2);portrait(-7,4.07,pi);portrait(-2.87,5.57,pi/2);
+const kitchenPhoto=portrait(-2.87,.29,pi/2);portrait(-.57,2.12,0,.53);portrait(.37,2.12,0,.48);portrait(.87,6.65,-pi/2);const loungePhoto=portrait(-7,4.07,pi);const bedPhoto=portrait(-2.87,5.57,pi/2);
 function tableLamp(x,y,z){
  cyl(x,y+.028,z,.14,.056,brass);cyl(x,y+.26,z,.032,.47,iron);shape(x,y+.18,z,.12,.17,.12,0x714523);
  cyl(x,y+.48,z,.253,.34,glow(0xf6b266),scene,10,.143);cyl(x,y+.315,z,.258,.019,iron);cyl(x,y+.652,z,.145,.019,brass)
@@ -180,27 +180,6 @@ const flames=[];for(let i=0;i<20;i++){let a=pi*i/10,x=cos(a),z=sin(a);shape(x*.2
  if(i%2==0){cyl(x*.197,.323,z*.197,.013,.182,i%4?0xf05742:0x7094a1,cake,6);flames.push(shape(x*.197,.453,z*.197,.019,.045,.019,glow(0xffdf75),cake))}
 }
 const candleLight=light(.48,1.48,-.55,0xff7226,0,2.4);
-function woman(){
- const p=group(),dress=0xd4cabc,hair=0x100d0d,skin=0x988875;
- const body=group(0,0,0,p);cyl(0,.84,0,.365,1.21,dress,body,8,.192);cyl(0,1.36,0,.182,.34,dress,body,7,.263);
- for(let j=0;j<2;j++){let s=j?1:-1;box(.13*s,.18,0,.115,.35,.129,skin,body);box(.13*s,.046,.048,.128,.09,.241,skin,body);
- let arm=group(.218*s,1.463,0,body);arm.rotation.z=s*.147;arm.rotation.x=j?-.245:-.06;
- cyl(0,-.335,0,.067,.71,dress,arm,6,.102);box(0,-.742,0,.092,.189,.11,skin,arm);
- if(j){box(0,-.807,.064,.053,.074,.231,black,arm);box(0,-.887,.296,.026,.148,.312,0xa3a5a3,arm).rotation.x=.22}
- }
- const head=group(0,1.718,.061,body);shape(0,0,.02,.175,.239,.181,skin,head);shape(0,.055,-.033,.21,.253,.199,hair,head);
- for(let s of [-1,1]){shape(s*.069,.013,.182,.052,.04,.025,black,head);shape(s*.066,.017,.206,.009,.009,.005,glow(0xebe0cb),head)}
- shape(0,-.095,.185,.054,.056,.021,0x230b0a,head);
- for(let j=0;j<35;j++){let a=j*.18,r=.19,h=.36+rnd()*.69,x=sin(a)*r,z=cos(a)*r;
- if(z>.11&&Math.abs(x)<.1)h=.09+rnd()*.15;
- box(x,.15-h/2,z,.06,h,.053,hair,head).rotation.z=(rnd()-.5)*.177}
- for(let j=0;j<47;j++){let y=.63+rnd()*.85,x=(rnd()-.44)*.255;box(x,y,.345-(y-.24)*.132,.016+rnd()*.044,.021+rnd()*.104,.027,0x591e17,body).rotation.z=rnd()*.6}
- p.userData={head,body};return p
-}
-const doctor=woman(),impostor=woman();impostor.position.set(-5.67,-.29,1.46);impostor.rotation.y=pi;
-const grandma=group(-5.75,.65,1.53,scene,pi);shape(0,.215,0,.32,.428,.21,0x694343,grandma);shape(0,.702,.012,.178,.211,.17,0xc59b78,grandma);shape(0,.783,-.048,.202,.176,.175,0x998e7c,grandma);shape(0,.842,-.18,.108,.107,.099,0xaaa595,grandma);
-for(let s of [-1,1]){box(s*.11,-.041,.266,.165,.172,.51,0x403531,grandma);box(s*.11,-.322,.48,.165,.495,.16,0x403531,grandma);box(s*.24,.191,.191,.14,.17,.42,0x694343,grandma);box(s*.074,.717,.172,.043,.018,.02,black,grandma)}
-doctor.visible=impostor.visible=cake.visible=key.visible=false;
 // Merge identical fixed meshes for modest graphics hardware.
 scene.updateMatrixWorld(true);
 const batches=new Map();

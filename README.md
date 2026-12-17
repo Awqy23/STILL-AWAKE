@@ -12,21 +12,29 @@ Die Geschichte enthält Schreckmomente und kurz flackerndes Licht. Das Flackern 
 | --- | --- | --- |
 | Gehen | WASD | Linker Stick |
 | Rennen | Umschalt halten | Stick bis zum Rand ziehen |
-| Blick | Maus, Ziehen oder Pfeiltasten | Rechts wischen |
+| Blick | Maus frei bewegen oder Pfeiltasten | Rechts wischen |
 | Benutzen | E | E |
 | Springen im Handyspiel | Leertaste oder E | E |
 | Taschenlampe | F | Licht |
 | Pause | Esc oder P | Ⅱ |
+| Vollbild | V oder Menü | Menü, sofern unterstützt |
 
-## Stand 0.1
+Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Mausbewegung funktioniert auch ohne gedrückte Taste. Falls der Browser den Mauszeiger freigibt, mit P pausieren und fortsetzen. Für Vollbild die Datei direkt im Browser öffnen.
 
-Ein zusammenhängender Abend mit Aufgaben, Handy-Minispiel, Begegnung, Verfolgung, Wiedereinstieg ab Mitternacht und drei kurzen Enden. Dialoge sind untertitelt. Keine dauerhaften Spielstände. Der Hauptschauplatz ist das Haus. Außenbereiche sind Kulisse.
+## Stand 0.2
+
+Die Autofahrt endet am Gartenzaun. Hilf Opa, bring die Einkäufe rein und sieh dir das Familienvideo an. Nach dem Abendessen führt das Ladekabel in die Küche. Ab dann solltest du genau hinhören. Die Aufnahmen vom Geburtstag verändern sich.
+
+Das Spiel hat ein Handy-Minispiel, ein wechselndes Bilderrätsel, eine Verfolgung mit Verstecken und einem Ablenkungsmanöver, eine Flucht über die Straße und drei Enden. Nach dem Scheitern kannst du ab Mitternacht wiederholen. Keine dauerhaften Spielstände. Die Dialoge erscheinen als Text.
 
 ## Aufbau
 
-- `house.js` erzeugt die Räume, Muster, Figuren, Möbel, Beleuchtung und Kollisionsgrenzen.
+- `house.js` erzeugt die Räume, Muster, Möbel, Beleuchtung und Kollisionsgrenzen.
+- `cast.js` enthält Low-Poly-Figuren, Gesichtstexturen und Animationen.
+- `yard.js` enthält Anfahrt, Außenbereich und die Aufgaben des Abends.
+- `rewind.js` steuert das Bilderrätsel.
 - `game.js` enthält die Geschichte, Interaktion, Bewegung, Wegfindung, Bedienung und Menüs.
-- `sound.js` erzeugt die Geräusche und eine eigene Spieluhrmelodie per Web Audio. Das eingebettete Flüstern wurde aus einer synthetisch gesprochenen Silbenfolge mit Flite (SLT) gefiltert.
+- `sound.js` erzeugt die Geräusche und eine eigene Spieluhrmelodie per Web Audio. Das eingebettete Flüstern wurde aus einer synthetisch gesprochenen Silbenfolge mit Flite (SLT) gefiltert. Das Schrittgeräusch basiert auf `step.ogg` aus `@netforge/asset-library-files` 0.2.0 (Kenney Sound Packs, CC0 1.0).
 - `three.min.js` ist Three.js r160. Lizenz in `THREE-LICENSE.txt`.
 
 Eine eigenständige Offline-Datei kann mit `python3 build.py` erstellt werden. Dafür reichen Python 3 und die mitgelieferten Dateien.
