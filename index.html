@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>STILL AWAKE</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#050505;color:#e5ded0;font-family:"Courier New",monospace}
+canvas{image-rendering:pixelated}#scene,#film,#dark,#menu,#hud,#phones,#scare{position:absolute;inset:0;width:100%;height:100%}
+#film,#dark,#hud,#scare{pointer-events:none}
+#film{background:radial-gradient(ellipse at center,transparent 30%,#04020242 67%,#000b 105%),repeating-linear-gradient(#0000 0px,#0000 2px,#0002 3px,#0002 4px);opacity:.88}
+#grain{position:absolute;inset:0;width:100%;height:100%;opacity:.054;mix-blend-mode:screen;pointer-events:none}
+#menu{background:linear-gradient(90deg,rgba(6,7,7,.98) 0%,rgba(5,6,6,.83) 20%,rgba(5,6,6,.27) 50%,transparent 73%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:4vh 8vw;z-index:5}
+button{color:inherit;font:inherit;border:0;background:none;text-align:left;cursor:pointer;padding:0}
+#logo{max-width:90vw;width:min(45vw,73vh);height:auto;margin:0 0 5vh -1.5vw;image-rendering:auto;filter:drop-shadow(2px 2px 0 #461c17)}
+#options{display:flex;flex-direction:column;gap:1.3vh;align-items:flex-start}
+#options button{padding:7px 0;font-size:clamp(14px,2.25vh,24px);letter-spacing:.13em;text-transform:uppercase;position:relative;text-shadow:1px 2px 2px #000;color:#c7c1af}
+#options button.sel,#options button:hover{color:#fff3dd}
+#options button.sel:before{content:'▶';font-size:.77em;position:absolute;left:-1.9em;color:#e54831;top:50%;transform:translateY(-53%)}
+#foot{position:absolute;left:8vw;bottom:5vh;font-size:clamp(10px,1.55vh,16px);color:#aaa497;letter-spacing:.05em}
+#header{margin:0 0 3vh;font:normal clamp(30px,7vh,65px) Georgia,serif;letter-spacing:.03em}
+#copy{white-space:pre-line;font-size:clamp(13px,2.3vh,20px);line-height:1.48;max-width:min(90vw,540px);margin-bottom:4vh;text-shadow:1px 1px 3px black}
+[hidden]{display:none!important}
+#hud{font-size:clamp(13px,2.2vh,20px);text-shadow:1px 2px 3px #000}
+#task{position:absolute;top:5%;left:4%;max-width:74%;padding:.55em .85em;border-left:2px solid #d5a974;background:linear-gradient(90deg,#090805b3,transparent);line-height:1.4}
+#clock{display:block;color:#e3c18d;font-size:.81em;letter-spacing:.15em}
+#dot{position:absolute;top:50%;left:50%;height:4px;width:4px;margin:-2px;border-radius:100%;background:#fff9de;box-shadow:0 0 4px black}
+#dot.hot{outline:1px solid #fceacd;outline-offset:5px}
+#prompt,#dialog,#hint{position:absolute;left:50%;transform:translateX(-50%);text-align:center;max-width:90%;width:max-content}
+#prompt{top:57%;background:#0d0a08bb;padding:.48em .8em;letter-spacing:.04em}
+#dialog{bottom:11%;font:clamp(17px,3.2vh,30px)/1.35 Georgia,serif;white-space:pre-line;background:#080606d4;padding:.45em 1em}
+#hint{bottom:4%;font-size:.82em}#prompt:empty,#dialog:empty,#hint:empty,#task:empty{display:none}
+#phones{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transition:transform .65s}
+#case{background:#171719;border:3px solid #464342;box-shadow:0 6px 5px 5px #111,0 0 38px #879ea637;transform:rotate(-3deg) translateY(3%);border-radius:8%;width:min(36vh,60vw);padding:3.5vh 1.1vh 4vh;position:relative}
+#case:before{content:"";position:absolute;top:1.5vh;left:41%;width:18%;height:.48vh;background:#050505}
+#screen{width:100%;display:block}
+#dark{background:black;opacity:0}
+#scare{background:radial-gradient(transparent 25%,#5f0907cf 95%);opacity:0}
+#touch{position:absolute;inset:0;pointer-events:none}
+#touch button,#stick{border:1px solid #eddabb66;box-shadow:0 0 10px #0003;background:#16171655;color:#fff4db;position:absolute;pointer-events:auto;border-radius:100px;text-align:center;width:58px;height:58px;font-size:22px}
+#stick{width:104px;height:104px;bottom:8%;left:5%}#nub{position:absolute;width:44px;height:44px;background:#ffeac852;border-radius:50%;left:29px;top:29px}
+#touch #action{right:6%;bottom:10%;width:68px;height:68px}
+#touch #pause{right:4%;top:5%;height:38px;width:38px;font-size:16px}
+#touch #torch{right:4%;bottom:calc(10% + 84px);font-size:13px;width:48px;height:48px}
+@media (max-aspect-ratio:1/1){#menu{padding:5vh 10vw;background:linear-gradient(0deg,#030504ed 1%,#0506068a 50%,#06080433)}#logo{width:82vw}#dialog{bottom:25%;max-width:88%}#prompt{top:55%}#foot{width:80%}#hint{bottom:2%}#task{max-width:80%}}
+@media(max-height:500px){#options{gap:0}#logo{width:57vh;margin-bottom:3vh}#foot{bottom:3vh}#dialog{max-width:53%;bottom:8%}#header{font-size:24px}#copy{margin-bottom:2vh;line-height:1.25}#task{top:3%;font-size:12px}}
+</style>
+<body>
+<canvas id="scene"></canvas><div id="phones" hidden><div id="case"><canvas id="screen" width="160" height="226"></canvas></div></div>
+<div id="film"></div><canvas id="grain" width="300" height="180"></canvas><div id="scare"></div><div id="dark"></div>
+<div id="hud" hidden><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div></div>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="action">E</button><button id="torch">Licht</button><button id="pause" aria-label="Pause">II</button></div>
+<div id="menu"><canvas id="logo" width="920" height="455" aria-label="Still Awake"></canvas><div id="header"></div><div id="copy"></div><div id="options"></div><div id="foot"></div></div>
+<div id="unsupported" hidden style="position:absolute;inset:0;z-index:10;background:#100f0d;padding:12%">Zum Spielen brauchst du WebGL. Öffne die Datei in Chrome, Edge oder Firefox mit aktiver Grafikbeschleunigung.</div>
+<script>addEventListener('error',function(e){if(/WebGL|THREE is not defined/i.test(e.message||''))document.getElementById('unsupported').hidden=false})</script>
+<script src="three.min.js"></script>
+<script src="house.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body></html>

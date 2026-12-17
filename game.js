@@ -1,0 +1,328 @@
+"use strict";
+const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+const cv=$('scene'),keys={},look=new T.Vector3(),v=new T.Vector3();
+const grain=$('grain').getContext('2d'),noise=grain.createImageData(300,180);
+function logo(){
+ const g=$('logo').getContext('2d');g.clearRect(0,0,920,455);
+ for(let [word,y,w] of [['STILL',211,632],['AWAKE',430,878]]){
+  g.save();g.font='bold 263px Georgia,serif';g.fillStyle='#efe6d2';g.translate(19,y);g.scale(w/g.measureText(word).width,1.14);g.fillText(word,0,0);g.restore()
+ }
+ g.globalCompositeOperation='destination-out';
+ for(let i=0;i<8700;i++){g.fillStyle='rgba(0,0,0,'+(.18+rnd()*.82)+')';g.fillRect(rnd()*920,rnd()*455,rnd()**5*10+1,rnd()*2.9)}
+ for(let j=0;j<90;j++)g.fillRect(rnd()*920,rnd()*455,1,rnd()*116);
+ g.globalCompositeOperation='source-over'
+}
+logo();
+let mode='menu',stage=0,elapsed=0,total=0,real=0,sel=0,items=[],subTime=0,flash=0,goal='',target=null,step=0,walking=0,shake=0;
+let gentle=false,sensitivity=1,bright=1,ending='',anim=0,tapeFound=false,lastStage=-1,holds=0,nextRing=0,nextNote=0,note=0,seen=0,muted=false;
+let phoneY=0,phoneSpeed=0,obstacle=146,points=0,blink=0,nextWhisper=0,turnDelay=0,doorHint='',lastLook=0;
+let stickX=0,stickZ=0,drag=null,thumb=null,tracking=false;
+const player={x:0,z:0,yaw:0,pitch:0},enemy={x:0,z:0};
+function setView(x,z,yaw,pitch=0){Object.assign(player,{x,z,yaw,pitch})}
+function clearInput(){for(const k in keys)keys[k]=false;stickX=stickZ=0;drag=thumb=null;$('nub').style.transform='none'}
+function optionFocus(i){sel=(i+items.length)%items.length;Array.from($('options').children).forEach((b,j)=>b.className=j===sel?'sel':'')}
+function showMenu(title,copy,choices,foot='',pos=0){
+ clearInput();if(document.pointerLockElement)document.exitPointerLock();
+ $('hud').hidden=$('touch').hidden=$('phones').hidden=true;$('menu').hidden=false;
+ $('header').textContent=title;$('header').hidden=!title;$('copy').textContent=copy;$('copy').hidden=!copy;
+ $('logo').hidden=!!title;$('foot').textContent=foot;$('options').replaceChildren();items=choices;
+ choices.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onpointerenter=()=>optionFocus(i);b.onfocus=()=>optionFocus(i);b.onclick=fn;$('options').append(b)});optionFocus(pos)
+}
+function main(){
+ if(ac)ac.suspend();
+ mode='menu';resetHouse();stage=0;torch.intensity=0;$('scare').style.opacity=0;$('dark').style.opacity=0;
+ showMenu('','',[['Spiel starten',start],['Einstellungen',()=>settings(false)],['Steuerung',()=>help(false)]],'Mit Kopfhörern spielen  ·  Schreckmomente und flackerndes Licht')
+}
+function settings(paused,i=0){
+ mode=paused?'pause':'menu';
+ showMenu('Einstellungen','',[
+ ['Ton  '+Math.round(volume*100)+' %',()=>{volume=volume>.82?0:Math.min(1,Math.round((volume+.2)*5)/5);if(master)master.gain.value=volume;settings(paused,0)}],
+ ['Flackern  '+(gentle?'Aus':'An'),()=>{gentle=!gentle;settings(paused,1)}],
+ ['Helligkeit  '+Math.round(bright*100)+' %',()=>{bright=bright>=1.6?.8:Math.round((bright+.2)*10)/10;cv.style.filter='brightness('+bright+')';settings(paused,2)}],
+ ['Blicktempo  '+Math.round(sensitivity*100)+' %',()=>{sensitivity=sensitivity>=1.6?.6:Math.round((sensitivity+.2)*10)/10;settings(paused,3)}],
+ ['Zurück',paused?pause:main]])
+}
+function help(paused){
+ showMenu('Steuerung',mobile?'Links laufen, rechts wischen zum Umsehen.\nE zum Benutzen und Springen im Handyspiel.\nHalte den Stick am Rand, um zu rennen.\nFür mehr Übersicht das Handy quer halten.':'WASD   Gehen      Shift   Rennen\nMaus   Umsehen    F   Taschenlampe\nE   Benutzen      Esc / P   Pause\nLeertaste   Im Handyspiel springen\n\nOhne Mausfang mit gedrückter Maustaste ziehen oder die Pfeiltasten benutzen.',[['Zurück',paused?pause:main]])
+}
+function pause(){
+ mode='pause';if(ac)ac.suspend();showMenu('Pause','',[['Fortsetzen',resume],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
+}
+function resume(){
+ audioStart();mode='play';$('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!mobile;
+ if(!mobile)try{cv.requestPointerLock()?.catch(()=>{})}catch{}
+}
+function resetHouse(){
+ tin.position.set(-5.46,.49,.21);impostor.rotation.y=pi;impostor.position.y=-.29;impostor.userData.head.rotation.z=0;doctor.userData.head.rotation.z=.14;doctor.userData.body.rotation.z=0;
+ tin.visible=wire.visible=grandma.visible=tape.visible=true;
+ key.visible=cake.visible=doctor.visible=impostor.visible=false;
+ for(let d of doors){d.progress=d.open=d.initial;d.pivot.rotation.y=1.5*d.progress}
+ candleLight.intensity=0;renderer.shadowMap.needsUpdate=true
+}
+function start(){
+ resetHouse();tapeFound=false;total=step=walking=shake=flash=0;nextRing=nextNote=0;note=0;
+ setView(-4.3,3.04,-.73,-.13);$('dialog').textContent='';$('prompt').textContent='';$('scare').style.opacity=0;
+ resume();go(0);say('Nur noch einmal schlafen. Morgen werde ich zehn.',4)
+}
+function say(str,duration=3.4){$('dialog').textContent=str;subTime=duration}
+const objectives=[
+ 'Sprich mit Oma auf dem Sofa.','Nimm die Kuchenform vom Couchtisch.','Stell die Form auf den Herd in der Küche.',
+ 'Hol das Ladekabel aus dem Schlafzimmer.','Setz dich an die Steckdose neben der Kammer.',
+ '','', 'Lauf zum Bett deiner Großeltern!','Geh im Wohnzimmer ans Telefon.','',
+ 'Schau nach, woher die Musik kommt.','', 'Hol den Hausschlüssel vom Nachttisch.','Lauf zur Haustür am Ende des Flurs!'
+];
+function go(n){
+ lastStage=stage;stage=n;elapsed=seen=0;target=null;$('prompt').textContent='';$('hint').textContent='';$('dialog').textContent='';subTime=0;
+ const time=['19:23','19:28','19:30','22:06','22:09','22:11','22:11','23:57','23:59','23:59','00:00','00:00','00:01','00:02'][n];
+ $('task').innerHTML=objectives[n]?'<span id="clock">'+time+'</span>'+objectives[n]:'';
+ if(n===0)$('hint').textContent=mobile?'Links laufen · Rechts umsehen · E benutzen':'WASD gehen · Maus umsehen · E benutzen · F Licht · Esc Pause';
+ 
+ if(n===1)say('Oma »Elias, bringst du mir noch die Kuchenform in die Küche?«',4.4);
+ if(n===2){tin.visible=false;say('Oma »Morgen darfst du alle zehn Kerzen auspusten.«')}
+ if(n===3){tin.visible=true;tin.position.set(-1.54,.959,-3.5);grandma.visible=false;flash=1.6;say('»Wir gehen schon mal schlafen, Elias. Dein Ladekabel liegt auf der Kommode.«',6)}
+ if(n===4){wire.visible=false;say('Noch 3 % Akku. Die einzige freie Steckdose ist in der Küche.',4.4)}
+ if(n===5){setView(1.81,-3.04,-.09,-.09);flash=.52;phoneY=phoneSpeed=points=0;obstacle=142;pantry.open=-.34;torch.intensity=0;$('hint').textContent=mobile?'E  ·  Springen':'Leertaste  ·  Springen'}
+ if(n===6){pantry.open=-.98;creak(true,-.9);doctor.visible=true;doctor.position.set(.66,0,-4.18);doctor.rotation.y=.72;whisper()}
+ if(n===7){kitchenDoor.open=.98;setView(1.5,-2.36,-1.7,-.06);doctor.visible=false;flash=.4;bedDoor.open=-1;impostor.visible=true;creak(true,.34)}
+ if(n===8){say('Das Bett ist kalt.\n»Elias? Komm mal zu mir.«',3.7);nextRing=total+2.7;impostor.visible=true}
+ if(n===9){say('Oma »Wir sind bei den Nachbarn. Warum bist du noch wach?«',4);tone('noise',1200,431,.44,.1);turnDelay=0}
+ if(n===10){impostor.visible=false;livingDoor.open=1;kitchenDoor.open=.98;cake.visible=true;note=0;nextNote=total+.05;renderer.shadowMap.needsUpdate=true;say('Mitternacht.',2.1)}
+ if(n===11){torch.intensity=0;tone('noise',550,280,.21,.093);key.visible=true}
+ if(n===12){doctor.visible=true;enemy.x=.72;enemy.z=-3.13;doctor.position.set(enemy.x,0,enemy.z);nextPath=0;route=[];say('Wenn die Spieluhr verstummt, rennt sie.',3);key.visible=true}
+ if(n===13){key.visible=false;say('Ich hab ihn!');tone('triangle',1479,932,.32,.115)}
+}
+function finishGame(end){
+ mode='end';ending=end;flash=0;$('dark').style.opacity=.61;$('scare').style.opacity=0;torch.intensity=0;
+ let [title,copy]=end==='caught'?['Für immer zehn','Die Spieluhr schweigt.\nAls du die Augen öffnest, sitzt du wieder auf dem Stuhl. Der Akku steht bei 3 %.']:end==='tape'?['Noch wach','Auf dem alten Band siehst du die Küche.\nDu spielst am Handy. Hinter dir steht sie schon, lange bevor du das Flüstern hörst.\n\nDann dreht sie die Kamera zur Wand.']:['Am Morgen','Du erreichst das Haus der Nachbarn.\nAls du blinzelst, sitzt du wieder in der Küche. Helles Sonnenlicht fällt auf den Tisch.\n\nOma stellt dir einen Kakao hin. »Alles Gute, Elias.«'];
+ let choices=[['Noch einmal spielen',start],['Zum Titel',main]];if(end==='caught')choices.unshift(['Ab Mitternacht',checkpoint]);
+ showMenu(title,copy,choices,'STILL AWAKE   /   '+(end==='caught'?'02':end==='tape'?'03':'01')+' von 03')
+}
+function checkpoint(){setView(-1.55,1.21,.85,-.14);doctor.visible=key.visible=false;bedDoor.open=-1;kitchenDoor.open=.98;shake=flash=0;resume();go(10)}
+function dist(x,z){return Math.hypot(player.x-x,player.z-z)}
+function blocked(x,z,r=.19,ignoreDoors=false){
+ for(const a of [walls,solid])for(const [x0,z0,x1,z1] of a)if(x>x0-r&&x<x1+r&&z>z0-r&&z<z1+r)return true;
+ if(!ignoreDoors)for(const d of doors)if(Math.abs(d.progress)<.60&&Math.abs(x-d.x)<(d.side?.08:d.w/2)+r&&Math.abs(z-d.z)<(d.side?d.w/2:.08)+r)return true;
+ return false
+}
+function room(x,z){return x<-3?'Wohnzimmer':z<2?'Küche':z>4.2&&x<1?'Schlafzimmer':'Flur'}
+function facing(x,y,z){v.set(x,y,z).sub(camera.position).normalize();return look.dot(v)}
+function nearby(){
+ const x=player.x,z=player.z,r=room(x,z);
+ let list=[];
+ function add(tx,y,tz,rad,name,act,face=.34){
+ let d=dist(tx,tz),a=facing(tx,y,tz);
+ if(d<rad&&(a>face||d<.54))list.push({score:a-d*.16,name,act})
+ }
+ for(const d of doors){
+ if(d===pantry||d===front)continue;
+ add(d.x,1.17,d.z,1.46,Math.abs(d.open)>.5?'Tür schließen':d.name+' öffnen',()=>{
+ if(Math.abs(d.side?x-d.x:z-d.z)<.27){say('Ich stehe im Weg.',1);return}
+ d.open=Math.abs(d.open)>.5?0:d===bedDoor?-1:1;creak(true)
+ },.59)
+ }
+ if(r==='Wohnzimmer'){
+ if(stage===0)add(-5.71,1.31,1.52,2.52,'Mit Oma sprechen',()=>go(1),.16);
+ if(stage===1)add(-5.46,.57,.21,1.71,'Kuchenform nehmen',()=>go(2));
+ if(stage===8)add(-4.035,.89,.16,1.61,'Abheben',()=>go(9));
+ if(!tapeFound)add(-7.43,1,3.18,1.26,'VHS-Kassette einstecken',()=>{tapeFound=true;tape.visible=false;say('Auf dem Etikett steht mein Geburtstag. Das ist doch erst morgen …',4)},.66);
+ }
+ if(r==='Küche'){
+ if(stage===2)add(-1.54,.94,-3.43,1.71,'Form abstellen',()=>go(3));
+ if(stage===4)add(1.65,1.12,-3.46,1.86,'Handy laden und hinsetzen',()=>go(5),.05);
+ if(stage<5&&stage!==4)add(.68,1.3,-4,1.17,'Abstellkammer',()=>say('Da stehen nur alte Kartons.',2.4),.84)
+ }
+ if(r==='Schlafzimmer'){
+ if(stage===3)add(.45,.91,5.55,1.62,'Ladekabel nehmen',()=>go(4));
+ if(stage===12)add(-2.33,.75,6.81,1.51,'Hausschlüssel nehmen',()=>go(13),.04)
+ }
+ if(r==='Flur')add(2,1.2,8.29,1.7,'Haustür öffnen',()=>stage===13?finishGame(tapeFound?'tape':'out'):say('Abgeschlossen.',1.4),.14);
+ list.sort((a,b)=>b.score-a.score);return list[0]
+}
+function interact(){
+ if(mode!=='play')return;
+ if(stage===5){if(phoneY===0){phoneSpeed=108;tone('square',240,487,.102,.018)}return}
+ if(stage===6){if(elapsed<3.7)say('Ich kann mich nicht bewegen.',1.4);return}
+ if([9,11].includes(stage))return;
+ let obj=nearby();if(obj){obj.act();tone('sine',214,90,.105,.054)}
+}
+function changeTorch(){if(mode==='play'&&stage!==5&&stage!==6){torch.intensity=torch.intensity?0:5.7;tone('noise',2346,441,.082,.08)}}
+function aim(dx,dy){if(mode!=='play')return;let m=sensitivity*(mobile?.0052:.0025);player.yaw+=dx*m;player.pitch=clamp(player.pitch-dy*m,-1.23,1.17)}
+addEventListener('keydown',e=>{
+ if(e.repeat)return;let k=e.code;
+ if(mode!=='play'){
+ if(k==='ArrowDown'||k==='KeyS'){e.preventDefault();optionFocus(sel+1)}
+ if(k==='ArrowUp'||k==='KeyW'){e.preventDefault();optionFocus(sel-1)}
+ if(k==='Enter'||k==='Space'){e.preventDefault();items[sel][1]()}
+ if((k==='Escape'||k==='KeyP')&&mode==='pause')resume();
+ return
+ }
+ keys[k]=true;
+ if(k==='KeyE'||k==='Space'){e.preventDefault();interact()}
+ if(k==='KeyF')changeTorch();
+ if(k==='Escape'||k==='KeyP')pause();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{clearInput();if(mode==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){tracking=true;lastLook=performance.now()}else if(tracking&&mode==='play')pause();if(!document.pointerLockElement)tracking=false});
+addEventListener('mousemove',e=>{if(document.pointerLockElement&&performance.now()-lastLook>135&&Math.abs(e.movementX)+Math.abs(e.movementY)<340)aim(e.movementX,e.movementY)});
+cv.onpointerdown=e=>{if(mode!=='play')return;if(document.pointerLockElement){interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag&&drag.id===e.pointerId){aim(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+$('action').onpointerdown=interact;$('torch').onclick=changeTorch;$('pause').onclick=pause;
+function joystick(e){
+ if(thumb!==e.pointerId)return;let b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-52,z=e.clientY-b.top-52,n=Math.max(36,Math.hypot(x,z));stickX=x/n;stickZ=z/n;$('nub').style.transform='translate('+stickX*34+'px,'+stickZ*34+'px)'
+}
+$('stick').onpointerdown=e=>{thumb=e.pointerId;$('stick').setPointerCapture(thumb);joystick(e)};
+$('stick').onpointermove=joystick;
+$('stick').onpointerup=$('stick').onpointercancel=()=>{stickX=stickZ=0;thumb=null;$('nub').style.transform='none'};
+function walk(dt,canWalk){
+ let k=a=>keys[a]?1:0;player.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.95*sensitivity;player.pitch=clamp(player.pitch+(k('ArrowUp')-k('ArrowDown'))*dt*1.51,-1.23,1.17);
+ let x=k('KeyD')-k('KeyA')+stickX,z=k('KeyW')-k('KeyS')-stickZ;
+ let len=Math.hypot(x,z),speed=(keys.ShiftLeft||keys.ShiftRight||(mobile&&len>.85)?3.65:2.08)*dt/Math.max(1,len),a=player.yaw;
+ if(!canWalk||len<.07){if(stage===6&&len>.1&&elapsed<3&&subTime<=0)say('Meine Beine …',1.5);return}
+ let tx=player.x+(x*cos(a)+z*sin(a))*speed,tz=player.z+(x*sin(a)-z*cos(a))*speed,ox=player.x,oz=player.z;
+ if(!blocked(tx,player.z))player.x=tx;if(!blocked(player.x,tz))player.z=tz;
+ let moved=dist(ox,oz);step+=moved;walking+=moved;
+ if(step>.82){step=0;tone('sine',105,34,.21,.087);tone('noise',566,131,.238,.063);if(Math.random()<.39)creak(false,Math.random()*.6-.3)}
+}
+const screen2=$('screen').getContext('2d');
+function handset(dt){
+ const g=screen2;phoneSpeed-=277*dt;phoneY=Math.max(0,phoneY+phoneSpeed*dt);obstacle-=68*dt;
+ if(obstacle<0){obstacle=165;points++;tone('sine',554,783,.12,.028)}
+ if(obstacle<45&&obstacle>21&&phoneY<12){points=0;obstacle=159;blink=.16;tone('square',134,55,.13,.024)}
+ blink-=dt;g.fillStyle=blink>0?'#ab725a':'#a0b596';g.fillRect(0,0,160,226);g.fillStyle='#192e25';g.font='bold 10px monospace';g.fillText('22:11',8,14);g.fillText('3% +',126,14);g.fillRect(7,22,146,1);
+ g.font='bold 16px monospace';g.fillText('NIGHT HOP',9,48);g.font='bold 11px monospace';g.fillText(('000'+points).slice(-3),126,47);g.fillRect(0,168,160,3);
+ for(let i=0;i<38;i++)g.fillRect((i*37+160-Math.floor(elapsed*9)%160)%160,61+i*i%67,1,1);
+ let y=151-Math.round(phoneY);g.fillRect(27,y,15,14);g.fillRect(29,y-8,3,9);g.fillRect(36,y-6,3,6);g.fillRect(25,y+13,5,4);g.fillRect(37,y+13,5,4);g.fillRect(obstacle,155,8,13);g.fillStyle='#a0b596';g.fillRect(37,y+3,2,2);g.fillStyle='#192e25';g.fillText('SPRINGEN  '+(mobile?'[E]':'[LEERTASTE]'),11,199)
+}
+// Pursuit uses a small walkable grid, including the changing doors.
+const spacing=.2,cols=56,rows=64;
+function point(i){return [i%cols*spacing-8,Math.floor(i/cols)*spacing-4]}
+function cell(x,z){return Math.round((z+4)/spacing)*cols+Math.round((x+8)/spacing)}
+const free=new Uint8Array(cols*rows);
+for(let i=0;i<free.length;i++){let [x,z]=point(i);free[i]=x>-8&&x<3&&z<8.5&&z>-4&&(x>=-3||z>=-2&&z<=4.2)&&!blocked(x,z,.166,true)}
+let route=[],nextPath=0;
+function findRoute(){
+ let a=cell(enemy.x,enemy.z),b=cell(player.x,player.z),parent=new Int32Array(free.length).fill(-1),q=[a];parent[a]=a;let nearest=a,best=Infinity;
+ for(let j=0;j<q.length;j++){
+  let h=q[j],u=point(h),d=dist(...u);if(d<best){nearest=h;best=d}if(h===b)break;
+  for(let k of [1,-1,cols,-cols])if(free[h+k]&&parent[h+k]===-1){parent[h+k]=h;q.push(h+k)}
+ }
+ route=[];for(let i=nearest;i!==a;i=parent[i])route.push(point(i));route.reverse()
+}
+function pursue(dt){
+ if(total>=nextPath){findRoute();nextPath=total+.43}
+ let sprint=note%32>=24,velocity=sprint?2.75:.79;
+ for(const d of [livingDoor,bedDoor,kitchenDoor])if(Math.abs(d.open)<.5&&Math.hypot(d.x-enemy.x,d.z-enemy.z)<.73){d.open=d===bedDoor?-1:1;creak(true)}
+ if(route.length){
+ let [x,z]=route[0],dx=x-enemy.x,dz=z-enemy.z,l=Math.hypot(dx,dz),m=Math.min(1,dt*velocity/Math.max(.001,l));
+ enemy.x+=dx*m;enemy.z+=dz*m;if(l<.095)route.shift()
+ }
+ let r=dist(enemy.x,enemy.z);doctor.position.set(enemy.x,.026*sin(total*14),enemy.z);doctor.rotation.y=Math.atan2(player.x-enemy.x,player.z-enemy.z);
+ doctor.userData.body.rotation.z=sin(total*6)*.052;doctor.userData.head.rotation.z=.42+.074*sin(total*16);
+ if(r<.61&&room(enemy.x,enemy.z)===room(player.x,player.z)){
+ stinger();go(14);shake=.46
+ }
+}
+function nearFace(u){
+ doctor.visible=true;
+ const a=player.yaw,reach=.95-.54*u;
+ doctor.position.set(camera.position.x+sin(a)*reach,camera.position.y-1.727+player.pitch*.29,camera.position.z-cos(a)*reach);
+ doctor.rotation.y=-a;doctor.userData.head.rotation.z=.25+sin(25*real)*.04;
+}
+function story(dt){
+ if(stage===0&&elapsed>9)$('hint').textContent='';
+ if(elapsed>15&&elapsed-dt<=15){
+  const helpLine={1:'Vor dem Sofa, zwischen Oma und Fernseher.',2:'Gegenüber vom Schlafzimmer ist die Küche.',3:'Im Flur ist die Tür direkt gegenüber der Küche.',4:'Der einzelne Stuhl links vom Spülbecken.',7:'Durch die Küchentür geradeaus!',8:'Das rote Telefon steht neben dem Couchtisch.',10:'Die Musik kommt vom Küchentisch.',12:'Links neben dem Bett!',13:'Die Tür am Ende des langen Flurteppichs!'};
+  if(helpLine[stage])say(helpLine[stage],4)
+ }
+ if(stage===3&&elapsed>6&&elapsed-dt<=6)say('Mein Handy … nur noch 3 %.');
+ if(stage===5){
+  handset(dt);
+  if(elapsed>5.5&&elapsed-dt<=5.5){whisper();$('hint').textContent='[Links flüstert jemand deinen Namen.]'}
+  if(elapsed>7.5&&elapsed-dt<=7.5){pantry.open=-.72;creak(true,-1);doctor.visible=true;doctor.position.set(.56,0,-4.145);doctor.rotation.y=.71}
+  if(elapsed>8&&(facing(.7,1.42,-4)>.90||elapsed>15))go(6)
+ }else if(stage===6){
+  const u=clamp((elapsed-3.63)/.44,0,1);
+  if(elapsed>1&&elapsed-dt<=1)say('Ich kann nicht aufstehen.',1.9);
+  if(elapsed>2.6&&elapsed<3.6)doctor.visible=false;
+  if(elapsed>3.63&&elapsed-dt<=3.63){stinger();shake=.45}
+  if(elapsed>=3.63){
+   player.yaw+=Math.atan2(sin(-.86-player.yaw),cos(-.86-player.yaw))*Math.min(1,dt*12);
+   player.pitch+=(-.03-player.pitch)*Math.min(1,dt*12);
+   doctor.visible=true;doctor.position.set(.59+u*u*.96,-.45*u,-4.07+u*u*.953);doctor.rotation.y=.79;doctor.userData.head.rotation.z=.4
+  }
+  if(elapsed>4.32)go(7)
+ }else if(stage===7){
+  if(room(player.x,player.z)==='Schlafzimmer'&&player.z>5.43)go(8)
+ }else if(stage===8){
+  if(total>=nextRing){ring();nextRing=total+3.46}
+ }else if(stage===9){
+  if(elapsed>3.55){impostor.rotation.y=pi-clamp((elapsed-3.55)*5,0,1)*2.1;impostor.position.y=-.29+clamp(elapsed-3.55,0,.4)*.75;impostor.userData.head.rotation.z=.55}
+  if(elapsed>4.2&&(facing(-5.71,1.7,1.46)>.76||elapsed>8)){
+   stinger();shake=.37;flash=.72;go(10)
+  }
+ }else if(stage===10){
+  // The birthday trigger stays dormant until the cake is in sight.
+  let sees=room(player.x,player.z)==='Küche'&&dist(.48,-.55)<3.45&&facing(.48,1.13,-.55)>.953;
+  seen=sees?seen+dt:0;
+  if(seen>.28)go(11);
+ }else if(stage===11){
+  if(!gentle)for(const t of [.08,.625,1.18])if(elapsed>=t&&elapsed-dt<t)tone('noise',2773,193,.115,.076);
+  if(elapsed>1.92)go(12)
+ }else if(stage===12||stage===13)pursue(dt);
+ else if(stage===14){nearFace(clamp(elapsed*4,0,1));if(elapsed>.72)finishGame('caught')}
+ if(stage>=10&&stage<14&&total>=nextNote){
+  const k=note%32;if(k<24)chime(lullaby[k]);if(k===24)creak(false,-.5);
+  note++;nextNote=total+.334
+ }
+}
+function kitchenFlash(){
+ if(stage!==11)return 1;
+ if(gentle)return 1-.34*sin(pi*clamp(elapsed/1.92,0,1));
+ return [[.08,.245],[.625,.78],[1.18,1.46]].some(([a,b])=>elapsed>=a&&elapsed<b)?.022:1
+}
+function lights(){
+ const factor=kitchenFlash();let power=(mode==='menu'?.64:stage===6?.47:stage>=10?.66:1)*factor;
+ lamp.intensity=8*power;pool.intensity=15*power;moon.intensity=mode==='menu'?2.9:3.64;
+ candleLight.intensity=cake.visible?.76+.114*sin(real*11):0;
+ for(let i=0;i<flames.length;i++){let f=flames[i];f.scale.y=.043+sin(i+real*13)*.009;f.rotation.z=sin(real*5+i)*.16}
+ tvLight.intensity=(stage>7?2.23:3.96)+.37*sin(real*19);noiseMat.map.offset.y=real*7;
+ if(stage>=10){hall.intensity=2.23;amber.intensity=1.97;bedside.intensity=3.12}
+ else{hall.intensity=4.9;amber.intensity=5.7;bedside.intensity=3.9}
+ torch.position.copy(camera.position);torch.target.position.copy(camera.position).add(look)
+}
+function update(dt){
+ total+=dt;elapsed+=dt;subTime-=dt;flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
+ if(subTime<=0)$('dialog').textContent='';
+ for(const d of doors){let prev=d.progress;d.progress+=clamp(d.open-d.progress,-dt*1.35,dt*1.35);d.pivot.rotation.y=1.5*d.progress;if(prev!==d.progress&&d.progress===d.open)renderer.shadowMap.needsUpdate=true}
+ let mobileNow=![5,6,9,14].includes(stage);
+ walk(dt,mobileNow);
+ camera.position.set(player.x,(stage===5||stage===6?1.17:1.415)+sin(walking*3.83)*.019,player.z);
+ camera.rotation.set(player.pitch+sin(total*1.6)*.002+shake*(Math.random()-.5)*.11,-player.yaw,shake*.074*sin(real*39),'YXZ');camera.getWorldDirection(look);
+ story(dt);if(mode!=='play')return;
+ $('phones').hidden=stage!==5&&stage!==6;
+ if(!$('phones').hidden)$('phones').style.transform='translateY('+((stage===6?79:0)+clamp(Math.abs(player.yaw+.09)*25,0,39))+'%)';
+ $('dot').hidden=[5,6,9,14].includes(stage);
+ target=mobileNow&&stage!==11?nearby():null;
+ $('prompt').textContent=target?'[E]  '+target.name:'';
+ $('dot').className=target?'hot':'';
+ $('dark').style.opacity=clamp(flash*1.75,0,1);$('scare').style.opacity=shake*1.46;
+}
+let lastTime=0,lastNoise=0;
+function frame(now){
+ const dt=Math.min(.08,Math.max(0,(now-lastTime)/1000));lastTime=now;real+=dt;
+ if(mode==='menu'){
+  camera.position.set(-1.57,1.36,1.84);camera.lookAt(camera.aspect<1?.26:-.65,1.23+.01*sin(real*.48),-2.4)
+ }
+ if(mode==='play')update(dt);
+ if(mode!=='pause'){
+  lights();renderer.render(scene,camera)
+ }
+ if(real-lastNoise>.078&&mode!=='pause'){
+  lastNoise=real;const a=new Uint32Array(noise.data.buffer);for(let i=0;i<a.length;i++)a[i]=0xff000000|Math.floor(Math.random()*233)*65793;grain.putImageData(noise,0,0)
+ }
+ requestAnimationFrame(frame)
+}
+main();requestAnimationFrame(frame);
