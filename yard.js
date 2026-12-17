@@ -79,38 +79,37 @@ let outside=false,gateOpen=false,drive=0,hiddenSpot=null,diversion=0,usedCloset=
 const jobs={
  '-17':['00:03','Öffne das Gartentor.',0,8.35,'Riegel lösen',-18,'Omas Stimme aus dem Haus »Elias, der Kuchen ist fertig!«'],
  '-18':['00:04','Über die Straße! Klingel beim Nachbarn.',0,19.23,'Klingeln',-19,''],
- '-9':['18:42','Die letzte Kurve vor Omas Haus.'],
- '-8':['18:46','Hol die Einkaufstaschen am Straßenrand.',0,10.32,'Taschen nehmen',-7,'Mama »Bring die bitte in die Küche. Morgen früh bin ich wieder da.«'],
+ '-9':['18:42','Ein Jahr nach der letzten Aufnahme.'],
+ '-8':['18:46','Hol die Einkaufstaschen am Straßenrand.',0,10.32,'Taschen nehmen',-7,'Mama »Ich schick dir später meine Kopie. Auf Omas Band fehlt das Ende.«'],
  '-7':['18:47','Öffne das Gartentor.',0,8.35,'Riegel lösen',-6,'Opa »Elias! Hier drüben, auf der Bank!«'],
- '-6':['18:48','Geh zu Opa auf der Bank.',3.41,4.85,'Mit Opa sprechen',-5,'Opa »Kullert der Ball noch? Schieß mal rüber. Mein Knie macht heute nicht mit.«'],
- '-5':['18:51','Kick den roten Ball zu Opa.',-3.39,5.52,'Ball schießen',-4,'Opa »Sauber! Jetzt aber rein, bevor du ganz nass bist.«'],
- '-4':['18:54','Geh durch die Haustür.',0,.12,'Haustür öffnen',-3,'Oma »Stell die Taschen neben die Spüle. Und mach bitte die Tür zu.«'],
- '-3':['18:56','Stell die Taschen neben die Spüle.',2.57,-.43,'Einkäufe abstellen',0,'Oma ruft aus dem Wohnzimmer.'],
- '-2':['19:31','Hol das Familienvideo vom Schrank hinter dem Sofa.',-7.43,3.18,'Kassette nehmen',-1,'»Elias, neun Jahre«. Auf der Rückseite steht „Nicht überspielen“.'],
+ '-6':['18:48','Geh zu Opa auf der Bank.',3.41,4.85,'Mit Opa sprechen',-5,'Opa »Das ist doch dein alter Ball. Wo kommt der denn her? Schieß ihn mal rüber.«'],
+ '-5':['18:51','Kick den roten Ball zu Opa.',-3.39,5.52,'Ball schießen',-4,'Opa »Der hat noch den Riss. Frag Oma, wo sie den gefunden hat.«'],
+ '-4':['18:54','Geh durch die Haustür.',0,.12,'Haustür öffnen',-3,'Oma »Elias? Die Taschen in die Küche bitte. Dann komm zu mir.«'],
+ '-3':['18:56','Stell die Taschen neben die Spüle.',2.57,-.43,'Einkäufe abstellen',0,'Der Ball war letztes Jahr verschwunden. Vielleicht weiß Oma noch, wo.'],
+ '-2':['19:31','Vergleiche das Foto mit dem Band hinter Omas Sofa.',-7.43,3.18,'Kassette nehmen',-1,'»Elias, neun Jahre«. Auf der Rückseite steht „Nicht überspielen“.'],
  '-1':['19:34','Leg die Kassette am Fernseher ein.',-6,-1,'Band abspielen',-10,''],
- '-10':['19:39','Spule bis zum Geburtstag vor.',-6,-1,'Vorspulen',-11,'Oma »Komisch. Ich war doch die ganze Zeit hinter der Kamera.«'],
- '-11':['19:50','Hol die Eier aus dem Kühlschrank.',-2.1,-1.92,'Eier nehmen',-12,'Opa hat schon Mehl und Butter hingestellt.'],
- '-12':['20:03','Rühr den Teig auf dem Küchentisch an.',.48,-.55,'Teig rühren',-13,'Oma »Und jetzt ab in den Ofen damit.«'],
- '-13':['20:12','Stell die Form in den Backofen.',-1.54,-3.3,'Backofen schließen',-14,'Opa »Der Nachbar braucht nachher Hilfe. Wir lassen dir den Schlüssel da.«'],
- '-14':['20:55','Setz dich zum Abendessen an den Tisch.',.48,-.55,'Abendessen',-15,'Oma »Als du klein warst, hast du immer gesagt, in der Kammer wohnt jemand.«'],
- '-15':['21:31','Bring die Teller zur Spüle.',2.53,-1.4,'Teller abwaschen',-16,'Opa »Mach bitte noch den Fernseher aus. Gute Nacht, Kleiner.«'],
- '-16':['22:04','Schalte den Fernseher aus.',-6,-1,'Ausschalten',3,'']
+ '-10':['19:39','Spule bis zum Geburtstag vor.',-6,-1,'Vorspulen',-11,'Oma »Das kann nicht sein. Ich stand doch hinter der Kamera.«'],
+ '-11':['19:39','Halte das Band an, sobald die zweite Stimme zu hören ist.',-6,-1,'Standbild',-12,''],
+ '-12':['19:41','Frag Oma, wer damals gefilmt hat.',-5.71,1.52,'Mit Oma reden',-14,''],
+ '-14':['20:55','Beim Abendessen erzählt Opa, was nach der Aufnahme geschah.',.48,-.55,'An den Tisch setzen',-15,'Opa »Nach deinem Wunsch hat jemand aus der Kammer mit Omas Stimme geantwortet. Ich hab die Tür zugeschraubt.«'],
+ '-15':['21:31','Prüf die Schrauben an der Kammertür.',.68,-4,'Türspalt untersuchen',-16,'Die Schrauben liegen auf dem Boden. Aus dem Wohnzimmer höre ich mein Geburtstagslied.'],
+ '-16':['22:04','Sieh nach, wer das Band wieder eingeschaltet hat.',-6,-1,'Kassette auswerfen',3,'']
 };
 function job(n){
  if(n===-2||n===-3){livingDoor.open=1;kitchenDoor.open=.98}
  let j=jobs[n];$('task').innerHTML='<span id="clock">'+j[0]+'</span>'+j[1];
- if(n===-9){midnightYard(false);outside=true;drive=0;gateOpen=false;gate.rotation.y=0;bags.visible=true;ball.position.set(-3.39,.23,5.52);setView(22,12.54,-1.28,-.04);flash=1.25;say('Mama »Wach bleiben, Elias. Wir sind gleich da.«',3.6)}
+ if(n===-9){midnightYard(false);outside=true;drive=0;gateOpen=false;gate.rotation.y=0;bags.visible=true;ball.position.set(-3.39,.23,5.52);setView(22,12.54,-1.28,-.04);flash=1.25;say('Mama »Oma hat das Video von deinem letzten Geburtstag gefunden. Weißt du noch, was du dir gewünscht hast?«',3.6)}
  if(n===-8){setView(.24,11.72,-.05,-.21);flash=.52;doorNoise()}
  if(n===-7)bags.visible=false;
  if(n===-6){gateOpen=true;creak(true)}
  if(n===-3){outside=false;setView(2,7.56,0,-.04);flash=.84;doorNoise();$('hint').textContent='F · Taschenlampe'}
  if(n===-1)tape.visible=false;
  if(n===-10){noiseMat.map=homeMovie;noiseMat.needsUpdate=true;say('Auf der Aufnahme blase ich neun Kerzen aus. Oma sitzt neben mir.',5)}
- if(n===-11)noiseMat.map=secondMovie;
- if(n===-12){tin.visible=true;tin.position.set(.48,.88,-.55)}
+ if(n===-11){reel=0;noiseMat.map=secondMovie}
+ if(n===-12){noiseMat.map=secondMovie;say('Band »Ich bleibe bei dir, Elias. Du musst mich nur hereinbitten.«',6)}
  if(n===-14){flash=1;tin.visible=false;platter.visible=true}
- if(n===-15){flash=.88;platter.visible=false}
- if(n===-16)groceries.visible=false
+ if(n===-15){flash=.88;platter.visible=false;pantry.open=-.03}
+ if(n===-16){groceries.visible=false;pantry.open=-.29;creak(true);noiseMat.map=homeMovie;for(let i=0;i<5;i++)tone('sine',[392,392,440,392,523][i],310,.52,.056,.32*i)}
 }
 const tvSnow=noiseMat.map;
 function movie(dark){
@@ -127,12 +126,14 @@ function nextJob(){
  const j=jobs[stage];if(!j)return;
  if(stage===-9){if(drive>=7.8)go(-8);return}
  if(!jobTarget())return;
+ if(stage===-11&&reel<6.3){reel=0;say('Nur das Lied. Noch einmal.');return}
+ if(stage===-12){choice();return}
  if(stage===-18){ring();finishGame(tapeFound?'tape':'out');return}
  if(stage===-17){gateOpen=true;creak(true);whisper()}
  const prev=stage;go(j[5]);if(j[6])say(j[6],5);
  if(prev===-7)gateOpen=true;
  if(prev===-3)groceries.visible=true;
- if(prev===-12||prev===-11||prev===-15)tone('noise',510,2750,.76,.085);
+ if(prev===-11)tone('noise',510,2750,.76,.085);
  if(prev===-16){noiseMat.map=tvSnow;noiseMat.color.set(0x000000);tape.visible=true}
 }
 function jobTarget(){
@@ -148,7 +149,7 @@ function driveFrame(dt){
  car.position.x=22*Math.max(0,1-drive/7.8)**1.68;
  if(stage===-9){
   player.x=car.position.x;player.z=12.54;
-  if(drive>=4&&drive-dt<4)say('»Da brennt ja Licht oben. Ich dachte, da schläft keiner mehr.«',3.6)
+  if(drive>=4&&drive-dt<4)say('Elias »Dass Oma immer bei mir bleibt.«',3.6)
   if(drive>=7.8&&drive-dt<7.8)$('hint').textContent=mobile?'E · Aussteigen':'WASD · Gehen    E · Benutzen    Umschalt · Rennen';
  }
  if(gateOpen)gate.rotation.y=Math.min(1.48,gate.rotation.y+dt*1.52);

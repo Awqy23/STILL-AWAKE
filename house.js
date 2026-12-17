@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id),T=THREE,pi=Math.PI,cos=Math.cos,sin=Math
 let seed=7365;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.028,30);
 scene.background=new T.Color(0x080e14);scene.fog=new T.FogExp2(0x101014,.069);
-const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:false,powerPreference:'low-power'});
+const surface=$('scene'),glContext=surface.getContext('webgl2')||surface.getContext('webgl');
+const renderer=glContext?new T.WebGLRenderer({canvas:surface,context:glContext}):software(surface);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 function resize(){
  let a=innerWidth/innerHeight,w=Math.round(Math.min(800,Math.max(426,410*a)));

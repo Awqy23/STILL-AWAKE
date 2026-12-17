@@ -43,9 +43,14 @@ button{color:inherit;font:inherit;border:0;background:none;text-align:left;curso
 #touch #torch{right:4%;bottom:calc(10% + 84px);font-size:13px;width:48px;height:48px}
 @media (max-aspect-ratio:1/1){#menu{padding:5vh 10vw;background:linear-gradient(0deg,#030504ed 1%,#0506068a 50%,#06080433)}#logo{width:82vw}#dialog{bottom:25%;max-width:88%}#prompt{top:55%}#foot{width:80%}#hint{bottom:2%}#task{max-width:80%}}
 @media(max-height:500px){#options{gap:0}#logo{width:57vh;margin-bottom:3vh}#foot{bottom:3vh}#dialog{max-width:53%;bottom:8%}#header{font-size:24px}#copy{margin-bottom:2vh;line-height:1.25}#task{top:3%;font-size:12px}}
+#scene:focus{outline:none}#scene:only-child,#scene:focus{cursor:none}
+#dialog:before{content:attr(data-voice);display:block;text-transform:uppercase;letter-spacing:.22em;font: bold .65em monospace;color:#e4b082;margin-bottom:.3em}
+#dialog[data-voice=""]:before{display:none}
+#dialog{max-width:min(86%,850px);font-size:clamp(15px,2.7vh,24px)}
+@media(max-height:510px){#options button{padding:4px 0;font-size:12px}#logo{width:42vh}}
 </style>
 <body>
-<canvas id="scene"></canvas><div id="phones" hidden><div id="case"><canvas id="screen" width="160" height="226"></canvas></div></div>
+<canvas id="scene" tabindex="-1"></canvas><div id="phones" hidden><div id="case"><canvas id="screen" width="160" height="226"></canvas></div></div>
 <div id="film"></div><canvas id="grain" width="300" height="180"></canvas><div id="scare"></div><div id="dark"></div>
 <div id="hud" hidden><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div></div>
 <div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="action">E</button><button id="torch">Licht</button><button id="pause" aria-label="Pause">II</button></div>
@@ -53,10 +58,12 @@ button{color:inherit;font:inherit;border:0;background:none;text-align:left;curso
 <div id="unsupported" hidden style="position:absolute;inset:0;z-index:10;background:#100f0d;padding:12%">Zum Spielen brauchst du WebGL. Öffne die Datei in Chrome, Edge oder Firefox mit aktiver Grafikbeschleunigung.</div>
 <script>addEventListener('error',function(e){if(/WebGL|THREE is not defined/i.test(e.message||''))document.getElementById('unsupported').hidden=false})</script>
 <script src="three.min.js"></script>
+<script src="software.js"></script>
 <script src="house.js"></script>
 <script src="cast.js"></script>
 <script src="yard.js"></script>
 <script src="sound.js"></script>
 <script src="rewind.js"></script>
+<script src="echo.js"></script>
 <script src="game.js"></script>
 </body></html>

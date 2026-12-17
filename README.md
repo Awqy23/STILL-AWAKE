@@ -19,9 +19,13 @@ Die Geschichte enthält Schreckmomente und kurz flackerndes Licht. Das Flackern 
 | Pause | Esc oder P | Ⅱ |
 | Vollbild | V oder Menü | Menü, sofern unterstützt |
 
-Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Mausbewegung funktioniert auch ohne gedrückte Taste. Falls der Browser den Mauszeiger freigibt, mit P pausieren und fortsetzen. Für Vollbild die Datei direkt im Browser öffnen.
+Bei der Auswahl von **Spiel starten** oder **Fortsetzen** versucht das Spiel, den Mauszeiger einzufangen. Nach erfolgreicher Bindung bleibt die Maus im Spiel. Esc gibt sie wieder frei. Blockiert die Vorschau die Bindung, öffne das Spiel im eigenen Tab oder wähle die Pfeiltasten. Für Vollbild die Datei direkt im Browser öffnen.
 
-## Stand 0.2
+## Stand 0.3
+
+Über **Kapitel testen** kannst du direkt einsteigen. Auf dem Band ist kurz eine zweite Stimme zu hören. Drück E, während sie spricht. Was du Oma anschließend erzählst, ändert das Telefonat. Unter Einstellungen kannst du den Dialogton abschalten. Geräte ohne WebGL verwenden eine vereinfachte 3D-Darstellung.
+
+
 
 Die Autofahrt endet am Gartenzaun. Hilf Opa, bring die Einkäufe rein und sieh dir das Familienvideo an. Nach dem Abendessen führt das Ladekabel in die Küche. Ab dann solltest du genau hinhören. Die Aufnahmen vom Geburtstag verändern sich.
 
@@ -30,6 +34,8 @@ Das Spiel hat ein Handy-Minispiel, ein wechselndes Bilderrätsel, eine Verfolgun
 ## Aufbau
 
 - `house.js` erzeugt die Räume, Muster, Möbel, Beleuchtung und Kollisionsgrenzen.
+- `software.js` zeichnet die Szene ohne WebGL mit reduzierter Beleuchtung.
+- `echo.js` steuert Dialoge, Stimmen, Kapitel und Mausbindung.
 - `cast.js` enthält Low-Poly-Figuren, Gesichtstexturen und Animationen.
 - `yard.js` enthält Anfahrt, Außenbereich und die Aufgaben des Abends.
 - `rewind.js` steuert das Bilderrätsel.
