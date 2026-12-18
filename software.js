@@ -34,6 +34,7 @@ function software(canvas){
   rgb.copy(mat.color).convertLinearToSRGB();
   const outsideView=world===yard;
   let light=mat.isMeshBasicMaterial?1:outsideView?(stage<=-17?.47:.79):(.59+Math.max(0,1-Math.hypot(X-.5,Z+.6)/4)*.36)*(Z<2&&X>-3?kitchenFlash():1);
+  if(!outsideView&&powerOut&&!mat.isMeshBasicMaterial)light*=.17;
   if(!outsideView&&torch.intensity)light+=.31;
   light*=Math.max(.35,1-Math.max(0,-m[14])*.032);
   const R=rgb.r*light,G=rgb.g*light*(outsideView?1.02:.91),B=rgb.b*light*(outsideView?1.16:.8);

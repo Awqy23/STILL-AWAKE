@@ -48,14 +48,24 @@ button{color:inherit;font:inherit;border:0;background:none;text-align:left;curso
 #dialog[data-voice=""]:before{display:none}
 #dialog{max-width:min(86%,850px);font-size:clamp(15px,2.7vh,24px)}
 @media(max-height:510px){#options button{padding:4px 0;font-size:12px}#logo{width:42vh}}
-#mouseInfo{position:absolute;top:14%;left:50%;transform:translateX(-50%);background:#100e0cd9;color:#ffeccf;padding:8px 14px;font:14px/1.35 monospace;text-align:center;width:max-content;max-width:84%}
+
+#mouseGate{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#080706e6;cursor:auto}
+#mouseGate section{width:min(88%,510px);padding:30px;background:#171410;border:1px solid #806c56;box-shadow:0 12px 60px #000}
+#mouseGate h2{font:normal 30px Georgia,serif;margin:0 0 15px}
+#lockStatus{font-size:15px;line-height:1.55;color:#d4c6b0;min-height:65px}
+#mouseGate button{display:block;width:100%;padding:13px 10px;border:1px solid #675644;margin-top:8px;font-size:15px}
+#mouseGate button:hover{background:#3e3024;color:white}#lockAgain{background:#42362a}
+#evidence{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#evidence article{max-width:min(86vw,500px);background:#d7c3a0;color:#292016;padding:26px 30px;box-shadow:0 12px 50px #000b;text-shadow:none;transform:rotate(-1deg);font:16px/1.6 Georgia,serif}
+#evidence h3{margin:0 0 12px;font:24px Georgia,serif}#evidenceBody{white-space:pre-line}#evidence small{font:12px monospace}
 </style>
 <body>
 <canvas id="scene" tabindex="-1"></canvas><div id="phones" hidden><div id="case"><canvas id="screen" width="160" height="226"></canvas></div></div>
 <div id="film"></div><canvas id="grain" width="300" height="180"></canvas><div id="scare"></div><div id="dark"></div>
-<div id="hud" hidden><div id="mouseInfo" hidden></div><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div></div>
+<div id="hud" hidden><div id="task"></div><div id="dot"></div><div id="prompt"></div><div id="dialog"></div><div id="hint"></div><div id="evidence" hidden><article><h3 id="evidenceTitle"></h3><p id="evidenceBody"></p><small>[E] Schließen</small></article></div></div>
 <div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="action">E</button><button id="torch">Licht</button><button id="pause" aria-label="Pause">II</button></div>
 <div id="menu"><canvas id="logo" width="920" height="455" aria-label="Still Awake"></canvas><div id="header"></div><div id="copy"></div><div id="options"></div><div id="foot"></div></div>
+<div id="mouseGate" hidden><section><h2>FPS-Maussteuerung</h2><p id="lockStatus">Maus wird eingefangen …</p><button id="lockAgain">Maus aktivieren</button><button id="openWindow">In eigenem Browserfenster spielen ↗</button><button id="lockBack">Zur Pause</button></section></div>
 <div id="unsupported" hidden style="position:absolute;inset:0;z-index:10;background:#100f0d;padding:12%">Zum Spielen brauchst du WebGL. Öffne die Datei in Chrome, Edge oder Firefox mit aktiver Grafikbeschleunigung.</div>
 <script>addEventListener('error',function(e){if(/WebGL|THREE is not defined/i.test(e.message||''))document.getElementById('unsupported').hidden=false})</script>
 <script src="three.min.js"></script>
@@ -66,5 +76,6 @@ button{color:inherit;font:inherit;border:0;background:none;text-align:left;curso
 <script src="sound.js"></script>
 <script src="rewind.js"></script>
 <script src="echo.js"></script>
+<script src="night.js"></script>
 <script src="game.js"></script>
 </body></html>

@@ -36,7 +36,7 @@ function full(){
 function main(){
  if(ac)ac.suspend();
  mode='menu';resetHouse();stage=0;torch.intensity=0;$('scare').style.opacity=0;$('dark').style.opacity=0;
- showMenu('','',[['Spiel starten',start],['Kapitel testen',chapters],['Vollbild wechseln',full],['Einstellungen',()=>settings(false)],['Steuerung',()=>help(false)]],'Mit Kopfhörern spielen  ·  Schreckmomente und flackerndes Licht')
+ showMenu('','',[['Spiel starten',start],...(embedded&&!mobile?[['In eigenem Browserfenster spielen',openGameWindow]]:[]),['Kapitel testen',chapters],['Vollbild wechseln',full],['Einstellungen',()=>settings(false)],['Steuerung',()=>help(false)]],'v0.4.0  ·  Mit Kopfhörern spielen  ·  Schreckmomente und flackerndes Licht')
 }
 function settings(paused,i=0){
  mode=paused?'pause':'menu';
@@ -52,16 +52,16 @@ function help(paused){
  showMenu('Steuerung',mobile?'Links laufen, rechts wischen zum Umsehen.\nE zum Benutzen und Springen im Handyspiel.\nHalte den Stick am Rand, um zu rennen.\nFür mehr Übersicht das Handy quer halten.':'WASD   Gehen      Shift   Rennen\nMaus   Umsehen    F   Taschenlampe\nE   Benutzen      Esc / P   Pause\nLeertaste   Im Handyspiel springen\n\nV   Vollbild wechseln     M   Maus binden',[['Zurück',paused?pause:main]])
 }
 function pause(){
- const wasFree=unlocked;
- mode='pause';if(ac)ac.suspend();showMenu('Pause',wasFree?'Mausbindung blockiert. Im eigenen Browser-Tab kann die Maus im Spiel bleiben.':'',[['Fortsetzen',resume],
- ...(wasFree&&window.self!==window.top?[['Im Browser öffnen',()=>window.open(location.href,'_blank','noopener')]]:[]),['Vollbild wechseln',full],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
+ 
+ hideEvidence();mode='pause';if(ac)ac.suspend();showMenu('Pause','',[['Fortsetzen',resume],
+ ...(embedded?[['In eigenem Browserfenster spielen',openGameWindow]]:[]),['Vollbild wechseln',full],['Einstellungen',()=>settings(true)],['Steuerung',()=>help(true)],['Zum Titel',main]])
 }
 function resetHouse(){
- clearPictures();photo.visible=false;outside=false;hiddenSpot=null;usedCloset=false;diversion=0;groceries.visible=platter.visible=false;noiseMat.map=tvSnow;noiseMat.color.set(0xffffff);soundRoom();
+ clearPictures();resetNight();photo.visible=false;outside=false;hiddenSpot=null;usedCloset=false;diversion=0;groceries.visible=platter.visible=false;noiseMat.map=tvSnow;noiseMat.color.set(0xffffff);soundRoom();
  tin.position.set(-5.46,.49,.21);impostor.rotation.y=pi;impostor.position.y=-.29;impostor.userData.head.rotation.z=0;doctor.userData.head.rotation.z=.14;doctor.userData.body.rotation.z=doctor.userData.body.rotation.x=0;
  tin.visible=wire.visible=grandma.visible=tape.visible=true;
  key.visible=cake.visible=doctor.visible=impostor.visible=false;
- for(let d of doors){d.progress=d.open=d.initial;d.pivot.rotation.y=1.5*d.progress}
+ for(let d of doors){d.progress=d.open=d===pantry?0:d.initial;d.pivot.rotation.y=1.5*d.progress}
  candleLight.intensity=0;renderer.shadowMap.needsUpdate=true
 }
 function start(){
@@ -70,9 +70,9 @@ function start(){
  resume();go(-9)
 }
 const objectives=[
- 'Sprich mit Oma auf dem Sofa.','Sieh unter der Kuchenform nach.','Stell die Form zurück auf den Herd.',
- 'Hol das Ladekabel aus dem Schlafzimmer.','Setz dich an die Steckdose neben der Kammer.',
- '','', 'Lauf zum Bett deiner Großeltern!','Geh im Wohnzimmer ans Telefon.','',
+ 'Geh zu Oma ins Wohnzimmer.','Versteck dich nicht vor der Wahrheit.','Geh in die Küche.',
+ 'Hol dein Ladekabel aus dem Schlafzimmer.','Lad dein Handy an der Steckdose in der Küche.',
+ '','', 'Lauf ins Schlafzimmer zu Oma und Opa!','Das Telefon klingelt. Geh ran.','',
  'Schau nach, woher die Musik kommt.','', 'Hol den Hausschlüssel vom Nachttisch.','Lauf zur Haustür am Ende des Flurs!'
 ];
 function go(n){
@@ -83,26 +83,26 @@ function go(n){
 
  if(n===1){photo.visible=true;say('Oma »Der rote Ball? Den hast du letztes Jahr in die Kammer geworfen. Dein Foto liegt unter der Kuchenform.«',4.4)}
  if(n===2){tin.visible=false;say('Auf dem Foto halte ich den Ball. Im Türspalt hinter mir sieht man schwarze Haare.')}
- if(n===3){tin.visible=true;tin.position.set(-1.54,.959,-3.5);grandma.visible=false;flash=1.6;say('Mama hat mir das Video von damals geschickt. Nur noch 3 %. Wo ist mein Ladekabel?',6)}
- if(n===4){wire.visible=false;say('Ich muss hören, was sie nach meinem Wunsch gesagt hat. Die einzige Steckdose ist neben der Kammer.',4.4)}
- if(n===5){kitchenDoor.open=.98;livingDoor.open=1;setView(1.81,-3.04,-.09,-.09);flash=.52;phoneY=phoneSpeed=points=0;obstacle=142;pantry.open=-.34;torch.intensity=0;$('hint').textContent=mobile?'E  ·  Springen':'Leertaste  ·  Springen'}
- if(n===5)say("Download läuft. Ich spiele eine Runde, bis das Video da ist.",4);
+ if(n===3){grandma.visible=false;flash=.8;notePaper.visible=true;say('Elias »Die beiden sind wohl drüben. Ich schreib Mama kurz … Mist. Mein Handyakku ist fast leer.«',6)}
+ if(n===4){wire.visible=false;say('Elias »Nur neben der Kammertür ist noch eine Steckdose frei. Ich bleib einfach auf dem Stuhl sitzen.«',4.4)}
+ if(n===5){kitchenDoor.open=.98;livingDoor.open=1;setView(1.81,-3.04,-.09,-.09);flash=.52;phoneY=phoneSpeed=points=0;obstacle=142;pantry.open=0;torch.intensity=0;$('hint').textContent=mobile?'E  ·  Springen':'Leertaste  ·  Springen'}
+ if(n===5)say("Elias »Ich spiel kurz, bis genug Akku da ist.«",4);
  if(n===6){pantry.open=-.98;creak(true,-.9);doctor.visible=true;doctor.position.set(.56,0,-4.145);doctor.rotation.y=.72;whisper()}
  if(n===7){livingDoor.open=1;kitchenDoor.open=.98;setView(1.5,-2.36,-1.7,-.06);doctor.visible=false;flash=.83;bedDoor.open=-1;grandma.visible=true;creak(true,.34)}
- if(n===8){say('Das Bett ist kalt.\n»Elias? Komm mal zu mir.«',3.7);rewind();nextRing=Infinity;grandma.visible=true}
- if(n===9){$('hint').textContent="";say(confided?'Telefon »Amsel, Elias! Wir sind beim Nachbarn. Wer sitzt neben dir?«':'Telefon »Hier ist Oma. Wir sind beim Nachbarn. Wer hat gerade mit meiner Stimme abgehoben?«',5);tone('noise',1200,431,.44,.1);turnDelay=0}
- if(n===10){bedDoor.open=-1;grandma.visible=false;impostor.visible=false;livingDoor.open=1;kitchenDoor.open=.98;cake.visible=true;note=0;nextNote=total+.05;renderer.shadowMap.needsUpdate=true;say('Band »Ich wünsch mir, dass Oma für immer bei mir bleibt.«',4)}
+ if(n===8){say('Elias »Oma? Opa? Wo seid ihr?«',3.7);nextRing=total+3.5;notePaper.visible=true;grandma.visible=true;noiseMat.color.set(0x000000);noiseMat.map=tvSnow}
+ if(n===9){$('hint').textContent="";say(confided?'Telefon »Amsel. Elias, wir sind noch beim Nachbarn. Opa hat keinen Strom hier. Bist du allein im Haus?«':'Telefon »Elias? Hier ist Oma. Wir sind noch beim Nachbarn. Bist du allein im Haus?«',5);tone('noise',1200,431,.44,.1);turnDelay=0}
+ if(n===10){bedDoor.open=-1;grandma.visible=false;impostor.visible=false;livingDoor.open=1;kitchenDoor.open=.98;cake.visible=true;note=0;nextNote=total+.05;renderer.shadowMap.needsUpdate=true;say('Telefon »Der Schlüssel liegt auf Opas Nachttisch. Komm sofort zu uns. Antworte nicht, wenn du noch eine Stimme hörst.«',6)}
  if(n===11){doctor.visible=true;doctor.position.set(.56,0,-4.75);doctor.rotation.y=0;gait=0;pantry.open=-1;torch.intensity=0;tone('noise',550,280,.21,.093);key.visible=true}
- if(n===12){doctor.visible=true;enemy.x=.72;enemy.z=-3.13;doctor.position.set(enemy.x,0,enemy.z);nextPath=0;route=[];say('Bei Stille rennt sie. Versteck dich am Tisch, Bett oder Sofa.',4);key.visible=true}
- if(n===13){hiddenSpot=null;key.visible=false;say(tapeFound?'Ich nehme das Original mit. Sie soll hier keine Stimme mehr haben.':'Das Band liegt hinter dem Sofa. Zurück oder sofort raus?',4);tone('triangle',1479,932,.32,.115)}
+ if(n===12){doctor.visible=true;enemy.x=.72;enemy.z=-3.13;doctor.position.set(enemy.x,0,enemy.z);nextPath=0;route=[];say('Die Musik übertönt meine Schritte. Wenn sie aufhört, muss ich still sein oder rennen.',5);chaseFlick=total+6;key.visible=true}
+ if(n===13){hiddenSpot=null;key.visible=false;say(tapeFound?'Ich hab den Schlüssel und das Band. Raus hier.':'Ich hab den Schlüssel. Das Band steckt noch im Recorder. Ich kann es mitnehmen oder sofort fliehen.',4);tone('triangle',1479,932,.32,.115)}
 }
 function finishGame(end){
  mode='end';hiddenSpot=null;ending=end;flash=0;$('dark').style.opacity=.61;$('scare').style.opacity=0;torch.intensity=0;
- let [title,copy]=end==='caught'?['Für immer zehn','Auf dem Band hörst du deine eigene Stimme nach Oma rufen.\nAls du die Augen öffnest, sitzt du wieder auf dem Stuhl. Der Akku steht bei 3 %.']:end==='tape'?['Noch wach','Oma zieht das Band aus der Kassette. Draußen verstummt die Musik.\n\nAm Morgen liegt der rote Ball vor der Kammer. Zum ersten Mal seit einem Jahr ist auf dem Foto hinter dir nur eine Tür.']:['Am Morgen','Du erreichst das Haus der Nachbarn.\nAls du blinzelst, sitzt du wieder in der Küche. Helles Sonnenlicht fällt auf den Tisch.\n\nOma stellt dir einen Kakao hin. »Alles Gute, Elias.«\nAus dem Videorekorder kommt der gleiche Satz. Eine Sekunde früher.'];
+ let [title,copy]=end==='caught'?['Für immer zehn','Auf dem Band hörst du deine eigene Stimme nach Oma rufen.\nAls du die Augen öffnest, sitzt du wieder auf dem Stuhl. Der Akku steht bei 3 %.']:end==='tape'?['Noch wach','Opa nimmt dir die Kassette ab. Niemand glaubt dir, bis ihr das Band am nächsten Morgen noch einmal anseht.\n\nNach dem Geburtstagslied hörst du deine eigene Stimme: »Das Tor ist zu!« Genau wie gestern Nacht. Auf dem Band von letztem Jahr.\n\nDas Haus bleibt verschlossen.']:['Am Morgen','Du erreichst das Haus der Nachbarn. Deine Großeltern sind wirklich dort. Du erzählst, was passiert ist.\n\nJahre später fragt dich Mama, ob du das alte Geburtstagsvideo noch einmal sehen willst.\nAus dem Fernseher singt jemand mit deiner Stimme.'];
  let choices=[['Noch einmal spielen',start],['Zum Titel',main]];if(end==='caught')choices.unshift(['Ab Mitternacht',checkpoint]);
  showMenu(title,copy,choices,'STILL AWAKE   /   '+(end==='caught'?'02':end==='tape'?'03':'01')+' von 03')
 }
-function checkpoint(){outside=false;hiddenSpot=null;diversion=0;setView(-1.55,1.21,.85,-.14);doctor.visible=key.visible=false;bedDoor.open=-1;kitchenDoor.open=.98;shake=flash=0;resume();go(10)}
+function checkpoint(){hideEvidence();powerOut=false;yardDoctor.visible=false;outside=false;hiddenSpot=null;diversion=0;setView(-1.55,1.21,.85,-.14);doctor.visible=key.visible=false;bedDoor.open=-1;kitchenDoor.open=.98;shake=flash=0;resume();go(10)}
 function dist(x,z){return Math.hypot(player.x-x,player.z-z)}
 function blocked(x,z,r=.19,ignoreDoors=false){
  for(const a of [walls,solid])for(const [x0,z0,x1,z1] of a)if(x>x0-r&&x<x1+r&&z>z0-r&&z<z1+r)return true;
@@ -125,7 +125,7 @@ function nearby(){
  let d=dist(tx,tz),a=facing(tx,y,tz);
  if(d<rad&&(a>face||d<.54))list.push({score:a-d*.16,name,act})
  }
- if(stage===8)inspectPhotos(add);
+ inspectEvidence(add);
  for(const d of doors){
  if(d===pantry||d===front)continue;
  add(d.x,1.17,d.z,1.46,Math.abs(d.open)>.5?'Tür schließen':d.name+' öffnen',()=>{
@@ -134,10 +134,10 @@ function nearby(){
  },.59)
  }
  if(r==='Wohnzimmer'){
- if(stage===0)add(-5.71,1.31,1.52,2.52,'Mit Oma sprechen',()=>go(1),.16);
+ if(stage===0)add(-5.71,1.31,1.52,2.52,'Mit Oma sprechen',()=>{go(-2);say('Oma »Ich hab die alte Aufnahme gefunden. Die Kassette liegt hinter dem Sofa. Hol sie, ich will dir etwas zeigen.«',6)},.16);
  if(stage===1)add(-5.46,.57,.21,1.71,'Kuchenform nehmen',()=>go(2));
- if(stage===8&&turned===3)add(-4.035,.89,.16,1.61,'Abheben',()=>go(9));
- if(stage>=8&&!tapeFound)add(-7.43,1,3.18,1.26,'VHS-Kassette einstecken',()=>{tapeFound=true;tape.visible=false;say('Das Original! Wenn ich es mitnehme, kann sie uns nicht mehr abspielen.',4)},.66);
+ if(stage===8)add(-4.035,.89,.16,1.61,'Abheben',()=>go(9));
+
  }
  if(r==='Küche'){
  if(stage===2)add(-1.54,.94,-3.43,1.71,'Form abstellen',()=>{tin.position.set(-1.54,.959,-3.5);go(-2)});
@@ -153,6 +153,7 @@ function nearby(){
 }
 function interact(){
  if(mode!=='play')return;
+ if(!$('evidence').hidden){hideEvidence();return}
  if(stage<0){nextJob();return}if(hiddenSpot){hiddenSpot=null;say('Raus hier.',1);return}if(stage===5){if(phoneY===0){phoneSpeed=108;tone('square',240,487,.102,.018)}return}
  if(stage===6){if(elapsed<3.7)say('Ich kann mich nicht bewegen.',1.4);return}
  if([9,11].includes(stage))return;
@@ -162,6 +163,7 @@ function changeTorch(){if(mode==='play'&&stage!==5&&stage!==6){torch.intensity=t
 function aim(dx,dy,touch=false){if(mode!=='play')return;let m=sensitivity*(touch?.0052:.0025);player.yaw+=dx*m;player.pitch=clamp(player.pitch-dy*m,-1.23,1.17)}
 addEventListener('keydown',e=>{
  if(e.repeat)return;let k=e.code;if(k==='KeyV'){full();return}
+ if(mode==='locking'){if(k==='Escape'||k==='KeyP')pause();return}
  if(mode!=='play'){
  if(k==='ArrowDown'||k==='KeyS'){e.preventDefault();optionFocus(sel+1)}
  if(k==='ArrowUp'||k==='KeyW'){e.preventDefault();optionFocus(sel-1)}
@@ -169,16 +171,16 @@ addEventListener('keydown',e=>{
  if((k==='Escape'||k==='KeyP')&&mode==='pause')resume();
  return
  }
- if(k==='KeyM'){capture();return}
+ if(k==='KeyM'){if(!mobile&&document.pointerLockElement!==cv)resume();return}
  keys[k]=true;
  if(k==='KeyE'||k==='Space'){e.preventDefault();interact()}
  if(k==='KeyF')changeTorch();
  if(k==='Escape'||k==='KeyP')pause();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('blur',()=>{clearInput();if(mode==='play')pause()});
+addEventListener('blur',()=>{clearInput();if(mode==='play'||mode==='locking')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
-cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!unlocked&&document.pointerLockElement!==cv){capture();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(document.pointerLockElement!==cv){resume();return}if(e.button===0)interact();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(drag&&drag.id===e.pointerId){aim(e.clientX-drag.x,e.clientY-drag.y,true);drag.x=e.clientX;drag.y=e.clientY}};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 $('action').onpointerdown=interact;$('torch').onclick=changeTorch;$('pause').onclick=pause;
@@ -189,7 +191,7 @@ $('stick').onpointerdown=e=>{thumb=e.pointerId;$('stick').setPointerCapture(thum
 $('stick').onpointermove=joystick;
 $('stick').onpointerup=$('stick').onpointercancel=()=>{stickX=stickZ=0;thumb=null;$('nub').style.transform='none'};
 function walk(dt,canWalk){
- let k=a=>keys[a]?1:0;if(!$('mouseInfo').hidden&&performance.now()>noticeUntil)$('mouseInfo').hidden=true;
+ let k=a=>keys[a]?1:0;
  let x=k('KeyD')-k('KeyA')+stickX,z=k('KeyW')-k('KeyS')-stickZ;
  let len=Math.hypot(x,z),speed=(keys.ShiftLeft||keys.ShiftRight||(mobile&&len>.85)?3.65:2.08)*dt/Math.max(1,len),a=player.yaw;
  if(!canWalk||len<.07){if(stage===6&&len>.1&&elapsed<3&&subTime<=0)say('Meine Beine …',1.5);return}
@@ -259,25 +261,22 @@ function story(dt){
   const helpLine={1:'Vor dem Sofa, zwischen Oma und Fernseher.',2:'Gegenüber vom Schlafzimmer ist die Küche.',3:'Im Flur ist die Tür direkt gegenüber der Küche.',4:'Der einzelne Stuhl links vom Spülbecken.',7:'Durch die Küchentür geradeaus!',8:'Das rote Telefon steht neben dem Couchtisch.',10:'Die Musik kommt vom Küchentisch.',12:'Links neben dem Bett!',13:'Die Tür am Ende des langen Flurteppichs!'};
   if(helpLine[stage])say(helpLine[stage],4)
  }
- if(stage===3&&elapsed>6&&elapsed-dt<=6)say('Mein Handy … nur noch 3 %.');
+ 
  if(stage===5){
   handset(dt);
-  if(elapsed>5.5&&elapsed-dt<=5.5){say('Band »Du hast dir gewünscht, dass ich bleibe.«',3.3);whisper();$('hint').textContent='[Links flüstert jemand deinen Namen.]'}
-  if(elapsed>7.5&&elapsed-dt<=7.5){pantry.open=-.72;creak(true,-1);doctor.visible=true;doctor.rotation.y=.71}
-  if(elapsed>7.5){
-   const f=clamp((elapsed-7.5)/1.44,0,1);
+  if(elapsed>8&&elapsed-dt<=8)knock();
+  if(elapsed>13&&elapsed-dt<=13){tone('noise',870,173,.34,.052,0,-.8);say('Oma »Elias?«',2)}
+  if(elapsed>17&&elapsed-dt<=17){whisper();$('hint').textContent='[Links flüstert jemand.]';phoneSpeed=0}
+  if(elapsed>19&&elapsed-dt<=19){pantry.open=-.72;creak(true,-1);doctor.visible=true;doctor.rotation.y=.71}
+  if(elapsed>19){
+   const f=clamp((elapsed-19)/3.2,0,1);
    gait=f*pi;doctor.position.set(.18+.38*f,.019*sin(gait*2),-4.84+.695*f)
   }
-  if(elapsed>8.94&&(facing(.7,1.42,-4)>.90||elapsed>15))go(6)
+  if(elapsed>22.2&&(facing(.7,1.42,-4)>.70||elapsed>30))go(6)
  }else if(stage===6){
   const u=clamp((elapsed-3.63)/.44,0,1);
   if(elapsed>1&&elapsed-dt<=1)say('Ich kann nicht aufstehen.',1.9);
   let creep=clamp(elapsed/3.63,0,1);
-  if(elapsed>1.3){
-   const angle=Math.atan2(.56+.36*creep-player.x,player.z+4.145-.53*creep);
-   player.yaw+=Math.atan2(sin(angle-player.yaw),cos(angle-player.yaw))*Math.min(1,dt*2.7);
-   player.pitch+=(.19-player.pitch)*Math.min(1,dt*2.7)
-  }
   gait=pi+creep*2*pi;doctor.position.set(.56+.36*creep,.022*sin(creep*13)-.16*creep,-4.145+.53*creep);
   doctor.userData.head.rotation.z=.09+.46*creep;
   doctor.userData.body.rotation.x=.18*creep;
@@ -294,15 +293,16 @@ function story(dt){
  }else if(stage===8){
   if(total>=nextRing){ring();nextRing=total+3.46}
  }else if(stage===9){
-  if(elapsed>1.8&&elapsed<4.2){
-   const angle=Math.atan2(-5.71-player.x,player.z-1.46);
-   player.yaw+=Math.atan2(sin(angle-player.yaw),cos(angle-player.yaw))*Math.min(1,dt*3);
-   player.pitch+=(-.03-player.pitch)*Math.min(1,dt*3)
+  if(elapsed>=5&&elapsed-dt<5)say('Elias »Aber … Oma sitzt doch direkt neben mir.«',3);
+  if(elapsed>=8&&elapsed-dt<8)say(confided?'Sofa »Am … Am … Amsel. Komm mal her.«':'Sofa »Aber Oma sitzt doch direkt neben mir. Komm mal her.«',4);
+  if(elapsed>=11.5&&elapsed-dt<11.5){say('Telefon »Elias! Das ist nicht deine Oma. Leg auf. Geh zur Haustür!«',4);whisper()}
+  if(elapsed>14&&(facing(-5.71,1.7,1.46)>.55||elapsed>19)){
+   if(grandma.visible){flash=.38;grandma.visible=false;impostor.visible=true;turnDelay=elapsed;creak(true)}
   }
-  if(elapsed>=3.5&&elapsed-dt<3.5)say(confided?'Sofa »Am… Am… Wer sitzt neben dir?«':'Sofa »Wer hat gerade mit meiner Stimme abgehoben?«',3);
-  if(elapsed>5.25){if(grandma.visible){flash=.6;grandma.visible=false;impostor.visible=true}impostor.rotation.y=pi-clamp((elapsed-5.25)*5,0,1)*2.1;impostor.position.y=-.29+clamp(elapsed-5.25,0,.4)*.75;impostor.userData.head.rotation.z=.55}
-  if(elapsed>6.1&&(facing(-5.71,1.7,1.46)>.76||elapsed>9)){
-   stinger();shake=.37;flash=.72;go(10)
+  if(impostor.visible){
+   let u=clamp((elapsed-turnDelay)/1.2,0,1);
+   impostor.rotation.y=pi-u*1.25;impostor.position.y=-.29+u*.44;impostor.userData.head.rotation.z=.55;
+   if(u===1){stinger();shake=.25;flash=.55;go(10)}
   }
  }else if(stage===10){
   // The birthday trigger stays dormant until the cake is in sight.
@@ -327,20 +327,21 @@ function kitchenFlash(){
  return [[.08,.245],[.625,.78],[1.18,1.46]].some(([a,b])=>elapsed>=a&&elapsed<b)?.022:1
 }
 function lights(){
- const factor=kitchenFlash();let power=(mode==='menu'?.64:stage===6?.47:stage>=10?.66:1)*factor;
+ const factor=powerOut?.07:kitchenFlash();let power=(mode==='menu'?.64:stage===6?.47:stage>=10?.66:1)*factor;
  lamp.intensity=8*power;pool.intensity=15*power;moon.intensity=mode==='menu'?2.9:3.64;
  candleLight.intensity=cake.visible?.76+.114*sin(real*11):0;
  for(let i=0;i<flames.length;i++){let f=flames[i];f.scale.y=.043+sin(i+real*13)*.009;f.rotation.z=sin(real*5+i)*.16}
  tvLight.intensity=(stage>7?2.23:3.96)+.37*sin(real*19);if(noiseMat.map===tvSnow)tvSnow.offset.y=real*7;
  if(stage>=10){hall.intensity=2.23;amber.intensity=1.97;bedside.intensity=3.12}
  else{hall.intensity=4.9;amber.intensity=5.7;bedside.intensity=3.9}
+ if(powerOut){hall.intensity=.12;amber.intensity=.16;bedside.intensity=.15;tvLight.intensity=.04;entry.intensity=.25;moon.intensity=.7}else entry.intensity=3.4;
  torch.position.copy(camera.position);torch.target.position.copy(camera.position).add(look)
 }
 function update(dt){
  total+=dt;elapsed+=dt;subTime-=dt;flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
- speechTick(dt);reelTick(dt);if(subTime<=0)$('dialog').textContent='';
+ speechTick(dt);reelTick(dt);eveningTick(dt);if(subTime<=0)$('dialog').textContent='';
  for(const d of doors){let prev=d.progress;d.progress+=clamp(d.open-d.progress,-dt*1.35,dt*1.35);d.pivot.rotation.y=1.5*d.progress;if(prev!==d.progress&&d.progress===d.open)renderer.shadowMap.needsUpdate=true}
- let mobileNow=![5,6,9,14].includes(stage);if(outside)driveFrame(dt);animateCast(total,dt);pictureTick(dt);
+ let mobileNow=!$('evidence').hidden?false:![5,6,9,14,-19].includes(stage);if(outside)driveFrame(dt);animateCast(total,dt);
  walk(dt,mobileNow&&stage!==-9&&!hiddenSpot);
  camera.position.set(player.x,(hiddenSpot?.56:stage===-9?1.268:stage===5||stage===6?1.17:1.415)+sin(walking*3.83)*.019,player.z);
  camera.rotation.set(player.pitch+shake*(Math.random()-.5)*.11,-player.yaw,shake*.074*sin(real*39),'YXZ');camera.getWorldDirection(look);

@@ -41,8 +41,8 @@ function syllable(base,i,c,name){
 }
 function chapters(){
  showMenu('Kapitel','Zum Testen direkt einsteigen.',[
- ['01   Ankunft',start],['02   Das Band',()=>skipTo(-10)],['03   Die Kammer',()=>skipTo(5)],
- ['04   Die Bilder',()=>skipTo(8)],['05   Mitternacht',()=>skipTo(10)],['Zurück',main]])
+ ['01   Ankunft',start],['02   Das Familienvideo',()=>skipTo(-10)],['03   Die Kammer',()=>skipTo(5)],
+ ['04   Die zweite Stimme',()=>skipTo(8)],['05   Mitternacht',()=>skipTo(10)],['Zurück',main]])
 }
 function skipTo(n){
  start();outside=false;grandma.visible=n!==5;tin.visible=wire.visible=false;
@@ -52,43 +52,60 @@ function skipTo(n){
  if(n===10)setView(-1.55,1.21,.85,-.14);
  go(n);flash=.52
 }
-let attempt=0,unlocked=false,noticeUntil=0;
-function stopMouse(){
- ++attempt;clearTimeout(lockTimer);tracking=unlocked=false;
- $('mouseInfo').hidden=true
+let attempt=0,lockTimerId=0;
+const embedded=window.self!==window.top;
+function openGameWindow(){
+ // A real top-level document is necessary if an embedding sandbox denies lock.
+ window.open(location.href,'_blank','noopener')
 }
-function freeMouse(id){
- if(id!==attempt||mode!=='play'||document.pointerLockElement===cv||unlocked)return;
- clearTimeout(lockTimer);unlocked=true;tracking=false;
- $('mouseInfo').textContent='Mausbindung blockiert · Für freie 360°-Drehung im eigenen Browser-Tab öffnen · M erneut versuchen';
- $('mouseInfo').hidden=false;noticeUntil=performance.now()+4800
+function stopMouse(){
+ ++attempt;clearTimeout(lockTimerId);tracking=false;$('mouseGate').hidden=true
+}
+function lockFailure(id){
+ if(id!==attempt||mode!=='locking')return;
+ clearTimeout(lockTimerId);
+ $('lockStatus').textContent=embedded?'Diese Vorschau erlaubt keine feste Mausbindung. Öffne das Spiel in einem eigenen Browserfenster.':'Die Mausbindung wurde nicht erlaubt. Klicke einmal auf „Maus aktivieren“. Falls nötig, öffne die HTML-Datei direkt in Chrome oder Edge.';
+ $('mouseGate').hidden=false
 }
 function capture(){
- if(mode!=='play'||document.pointerLockElement===cv)return;
- stopMouse();const id=attempt;
- if(!cv.requestPointerLock){freeMouse(id);return}
- lockTimer=setTimeout(()=>freeMouse(id),1500);
- try{cv.requestPointerLock()?.catch(()=>freeMouse(id))}catch{freeMouse(id)}
+ if(mode!=='locking')return;
+ clearTimeout(lockTimerId);const id=++attempt;
+ $('lockStatus').textContent='Maus wird eingefangen …';
+ if(!cv.requestPointerLock){lockFailure(id);return}
+ // Make the lock request inside the click event, without a promise or fullscreen first.
+ lockTimerId=setTimeout(()=>lockFailure(id),1700);
+ try{
+  cv.focus({preventScroll:true});
+  if(document.pointerLockElement===cv){activateMouse();return}
+  const result=cv.requestPointerLock();
+  if(result&&typeof result.catch==='function')result.catch(()=>lockFailure(id))
+ }catch{lockFailure(id)}
+}
+function activateMouse(){
+ clearTimeout(lockTimerId);
+ if(mode!=='locking'&&mode!=='play'){document.exitPointerLock();return}
+ tracking=true;mode='play';$('mouseGate').hidden=true;$('hud').hidden=false;
+ cv.focus({preventScroll:true});if(ac)ac.resume()
 }
 function resume(){
- mode='play';$('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!mobile;
- cv.focus({preventScroll:true});
- if(!mobile||matchMedia('(any-pointer:fine)').matches)capture();
- audioStart()
+ $('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!mobile;
+ audioStart();
+ if(mobile){mode='play';return}
+ mode='locking';$('mouseGate').hidden=false;
+ capture()
 }
-document.addEventListener('pointerlockerror',()=>freeMouse(attempt));
+$('lockAgain').onclick=capture;
+$('openWindow').onclick=openGameWindow;
+$('lockBack').onclick=()=>pause();
+document.addEventListener('pointerlockerror',()=>lockFailure(attempt));
 document.addEventListener('pointerlockchange',()=>{
- if(document.pointerLockElement===cv){
-  if(mode!=='play'){document.exitPointerLock();return}
-  stopMouse();tracking=true
- }else if(tracking&&mode==='play'){tracking=false;pause()}
+ if(document.pointerLockElement===cv){activateMouse()}
+ else if(tracking&&mode==='play'){tracking=false;pause()}
 });
-// Mouse displacement changes the view exactly once. No frame-based rotation.
+// No mouse-look without actual pointer lock. Hardware motion maps directly to yaw and pitch.
 addEventListener('mousemove',e=>{
- if(mode!=='play'||drag||e.sourceCapabilities?.firesTouchEvents)return;
- if(document.pointerLockElement!==cv&&!unlocked)return;
- if(!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
- aim(e.movementX,e.movementY)
+ if(mode!=='play'||drag||document.pointerLockElement!==cv||e.sourceCapabilities?.firesTouchEvents)return;
+ if(Number.isFinite(e.movementX)&&Number.isFinite(e.movementY))aim(e.movementX,e.movementY)
 });
 function reelTick(dt){
  if(stage!==-11)return;
@@ -96,15 +113,15 @@ function reelTick(dt){
  const last=reel>=6.3;
  noiseMat.map=last?secondMovie:homeMovie;
  $('hint').textContent='▶  00:0'+Math.floor(reel)+'   ·   '+(last?'[Eine zweite Stimme]':'[Geburtstagslied]');
- if(last&&reel-dt<6.3)whisper()
+ if(last&&reel-dt<6.3){heardVoice=true;whisper();say('Band »Elias. Elias, komm mal her. Ich bin doch deine Oma.«',4)}
 }
 function answer(tell){
  confided=tell;resume();go(-14);
- say(tell?'Oma »Ich hab sie auch gehört. Sie kann nur nachsprechen, was sie von uns hat. Frag sie nach unserem Geheimwort. Es heißt Amsel.«':'Elias »Nur das Geburtstagslied, Oma.«',8)
+ say(tell?'Oma »Das hast du also auch gehört. Wenn ich dich heute Nacht rufe, frag mich nach unserem Geheimwort. Amsel. Sag es niemandem.«':'Elias »Ich hab mir das bestimmt nur eingebildet. Da war nichts.«',8)
 }
 function choice(){
- mode='choice';showMenu('Oma','»Was hat die Frau auf dem Band zu dir gesagt?«',[
- ['»Sie will, dass ich sie hereinbitte.«',()=>answer(true)],['»Da war nur Musik.«',()=>answer(false)]])
+ mode='choice';showMenu('Oma','»Elias? Du siehst so blass aus. Hast du noch etwas gehört?«',[
+ ['»Da war eine Stimme aus der Kammer. Sie kannte meinen Namen.«',()=>answer(true)],['»Nein. Alles gut.«',()=>answer(false)]])
 }
 const photo=group(-5.46,.442,.21);
 box(0,0,0,.37,.006,.28,cream,photo);
